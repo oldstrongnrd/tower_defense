@@ -229,12 +229,13 @@
     s.appendChild(el('div', 'tag', 'Build by day. Ride out and hold the line by night.'));
     const maps = el('div', 'maps');
     TD.MAPS.forEach((m, i) => {
-      const locked = !m.bonus && i > 0 && !(TD.save.stars[TD.MAPS[i - 1].id] > 0); // the bonus realm is always open
+      // The bonus realm is always open. A realm you have already cleared stays open too, so saves from before the intro realm existed keep their progress.
+      const locked = !m.bonus && i > 0 && !(TD.save.stars[TD.MAPS[i - 1].id] > 0) && !(TD.save.stars[m.id] > 0);
       const b = el('button', 'map' + (locked ? ' locked' : '') + (m.bonus ? ' bonus' : ''));
       b.appendChild(mapThumb(m));
       b.appendChild(el('b', '', m.name));
       b.appendChild(el('small', '', locked ? 'Clear ' + TD.MAPS[i - 1].name + ' to unlock.' : m.desc));
-      b.appendChild(el('div', 'row', '<span>' + m.nights + ' nights · ' + m.paths.length + ' roads</span>' + stars(TD.save.stars[m.id] || 0)));
+      b.appendChild(el('div', 'row', '<span>' + m.nights + ' nights · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + stars(TD.save.stars[m.id] || 0)));
       if (!locked) b.onclick = () => { TD.sfx('click'); showPerks(i); };
       maps.appendChild(b);
     });

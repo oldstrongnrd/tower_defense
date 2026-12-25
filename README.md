@@ -40,7 +40,7 @@ mini-bosses — and a boss on the last night of each realm: the Giant Robot,
 Mountain Dragon, Dungeon Lich and Spider Queen.
 
 ### Realms
-Greenfield (4 roads) → Mountain Pass (5) → Dark Dungeon (6) → Castle Siege (7).
+Shepherd's Lane (an introduction with a single road) → Greenfield (4 roads) → Mountain Pass (5) → Dark Dungeon (6) → Castle Siege (7).
 The keep sits near the middle and roads close in from the west, east, north
 and south. The attack takes a different road every night: one road at a time at
 first, then more at once as the nights go on, until the final night uses them
