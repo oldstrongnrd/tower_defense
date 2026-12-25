@@ -39,6 +39,13 @@ healing Shamans, cloaked Wraiths, Ogres that split into goblins, Demon Lord
 mini-bosses — and a boss on the last night of each realm: the Giant Robot,
 Mountain Dragon, Dungeon Lich and Spider Queen.
 
+### The Builder
+The seventh building (key `7`) does not shoot. It builds small support turrets on
+open ground inside its range, starting with two, and rebuilds them as upgrades
+raise the limit. Turrets hit flyers and can stand on spots too close to the road
+for a tower. The Foreman path adds turrets (up to six); the Engineer path makes
+them hit harder, fire faster and finally fire explosive bolts.
+
 ### Realms
 Shepherd's Lane (one road) → Greenfield (one road, a second opens halfway) →
 Mountain Pass (two, then three) → Dark Dungeon (three, then four) → Castle Siege
@@ -67,7 +74,7 @@ browser. The numbers are in `TD.DIFFS` in `js/data.js`.
 
 | Key | Action |
 | --- | --- |
-| `1`–`6` | Pick a building (click to place, `Shift` to keep placing) |
+| `1`–`7` | Pick a building (click to place, `Shift` to keep placing) |
 | `Z` / `X` | Upgrade selected tower, path 1 / path 2 |
 | `Tab` | Cycle targeting |
 | `Del` | Sell |

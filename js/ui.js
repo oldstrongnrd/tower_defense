@@ -128,7 +128,7 @@
       if (ps) {
         const txt = t.def.econ ? 'Pays ' + t.stats.income + ' gold each dawn' + (t.stats.interest ? ' + ' + Math.round(t.stats.interest * 100) + '% interest' : '')
           : t.castle ? 'Health ' + Math.max(0, G.lives) + ' / ' + G.maxLives + (t.stats.dmg ? ' · ' + Math.round(t.dealt) + ' damage' : '') + ' · Hero ' + Math.round(h.dealt) + ' damage'
-          : Math.round(t.dealt) + ' damage · ' + t.kills + ' kills' + (t.buffed ? ' · hero buff' : '');
+          : (t.turrets ? t.turrets.length + ' / ' + t.stats.turrets + ' turrets' + (t.site ? ' (building)' : t.turrets.length < t.stats.turrets ? ' (no room)' : '') + ' · ' : '') + Math.round(t.dealt) + ' damage · ' + t.kills + ' kills' + (t.buffed ? ' · hero buff' : '');
         if (ps.textContent !== txt) ps.textContent = txt;
       }
       panel.querySelectorAll('.up[data-cost]').forEach(b => b.classList.toggle('poor', G.gold < +b.dataset.cost));
@@ -179,7 +179,7 @@
     else if (k === 'f') cycleSpeed();
     else if (k === 'p') togglePause();
     else if (k === 'm') toggleMute();
-    else if (k >= '1' && k <= '6') choose(TD.BUILD_ORDER[+k - 1]);
+    else if (k >= '1' && k <= String(TD.BUILD_ORDER.length)) choose(TD.BUILD_ORDER[+k - 1]);
     else if (G.selected && k === 'z') TD.upgrade(G.selected, 0);
     else if (G.selected && k === 'x') TD.upgrade(G.selected, 1);
     else if (G.selected && !G.selected.castle && (k === 'backspace' || k === 'delete')) TD.sell(G.selected);
