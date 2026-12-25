@@ -170,6 +170,17 @@
   // air: flight lines that flying enemies take instead of the roads.
   TD.MAPS = [
     {
+      // Gentle introduction: a single road, no flyers, and a lone Demon Lord to finish.
+      id: 6, name: "Shepherd's Lane", desc: 'One road and a handful of goblins. Learn the ropes here.', theme: 'meadow',
+      nights: 6, gold: 300, income: 70, pace: 0.9, lives: 20, budget: 6, hp: 1, boss: 'demon', minis: [],
+      unlock: [['goblin', 1], ['scout', 3], ['orc', 4]],
+      castle: { x: 1040, y: 400 },
+      paths: [
+        [[-40, 200], [220, 200], [340, 330], [240, 470], [420, 580], [640, 520], [700, 340], [860, 260], [960, 330], [975, 395]],
+      ],
+      air: [],
+    },
+    {
       id: 1, name: 'Greenfield', desc: 'Quiet farmland with four roads in. They try a new one every night.', theme: 'meadow',
       nights: 10, gold: 360, income: 90, pace: 0.9, lives: 20, budget: 7, hp: 1.2, boss: 'robot', minis: [6],
       unlock: [['goblin', 1], ['scout', 3], ['orc', 4], ['wyvern', 6], ['ogre', 8]],
