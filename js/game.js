@@ -294,12 +294,13 @@
   function updEnemy(e, dt) {
     let sp = e.speed;
     if (e.hitT > 0) e.hitT -= dt;
-    if (e.slowT > 0) { e.slowT -= dt; sp *= 1 - e.slowF; }
+    if (G.fury) sp *= G.fury; // a night that drags on: no slowing, and they speed up
+    else if (e.slowT > 0) { e.slowT -= dt; sp *= 1 - e.slowF; }
     if (e.hasteT > 0) { e.hasteT -= dt; sp *= 1.25; }
     if (e.burnT > 0) { e.burnT -= dt; hurt(e, e.burnDps * dt, 'true', e.burnSrc); }
     if (e.poisonT > 0) { e.poisonT -= dt; hurt(e, e.poisonDps * dt, 'true', e.poisonSrc); }
     if (!e.alive) return;
-    if (e.stunT > 0) e.stunT -= dt; else e.d += sp * dt;
+    if (e.stunT > 0 && !G.fury) e.stunT -= dt; else e.d += sp * dt;
     const def = e.def;
     if (def.heal || def.haste || def.teleport || def.brood || def.freeze) {
       e.abT -= dt;
@@ -513,10 +514,10 @@
           fx({ kind: 'line', x: from.x, y: from.y, x2: best.x, y2: best.y, life: 0.18, color: '#bfe6ff' });
           hurt(best, p.dmg * 0.7, 'magic', p.src);
           applyStatus(best, s, p.src);
-          if (s.push && best.alive && !best.def.boss) best.d = Math.max(0, best.d - s.push);
+          if (s.push && !G.fury && best.alive && !best.def.boss) best.d = Math.max(0, best.d - s.push);
           hit.push(best); from = best;
         }
-        if (s.push && e.alive && !e.def.boss) e.d = Math.max(0, e.d - s.push);
+        if (s.push && !G.fury && e.alive && !e.def.boss) e.d = Math.max(0, e.d - s.push);
       }
     } else if (p.kind === 'shell' || p.kind === 'rock') {
       const x = e ? e.x : p.tx, y = e ? e.y : p.ty;
@@ -573,6 +574,8 @@
     updHero(dt);
     if (G.phase === 'night') {
       G.nightT += dt;
+      // Endless realms: after FURY_AT seconds the horde stops being slowed, stunned or knocked back and speeds up, so no night lasts forever.
+      if (G.map.endless && G.nightT > TD.ENDLESS.furyAt) { if (!G.fury) { setBanner('The horde is enraged', 'They shrug off slows and knock-back, and move faster', true); TD.sfx('boss'); } G.fury = 1 + (G.nightT - TD.ENDLESS.furyAt) / 45; } else G.fury = 0;
       while (G.queue.length && G.queue[0].t <= G.nightT) { const q = G.queue.shift(); spawn(q.type, q.path, 0, null, q.hpMul); }
     }
     for (let i = 0; i < G.enemies.length; i++) { const e = G.enemies[i]; if (e.alive) updEnemy(e, dt); if (G.phase === 'lost') return; }
