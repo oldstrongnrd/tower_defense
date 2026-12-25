@@ -176,7 +176,7 @@
     demon: { name: 'Demon Lord', hp: 750, speed: 26, gold: 120, cost: 30, leak: 6, r: 20, gap: 4, melee: 12, haste: true, mini: true, tip: 'Mini-boss. Speeds up enemies around it.' },
     spiderling: { name: 'Spiderling', hp: 14, speed: 95, gold: 1, cost: 0.4, leak: 1, r: 6, gap: 0.25, tip: 'Tiny, fast, numerous.' },
     robot: { name: 'Giant Robot', hp: 950, speed: 20, gold: 300, cost: 60, leak: 99, r: 28, armor: 5, melee: 16, boss: true, tip: 'Boss. Heavily armoured.' },
-    dragon: { name: 'Mountain Dragon', hp: 1200, speed: 29, gold: 350, cost: 60, leak: 99, r: 30, flying: true, boss: true, tip: 'Boss. Flies over everything.' },
+    dragon: { name: 'Mountain Dragon', hp: 800, speed: 27, gold: 350, cost: 60, leak: 99, r: 30, flying: true, boss: true, tip: 'Boss. Flies over everything.' },
     lich: { name: 'Dungeon Lich', hp: 800, speed: 24, gold: 400, cost: 60, leak: 99, r: 24, ward: 0.4, teleport: true, boss: true, tip: 'Boss. Blinks forward and raises minions.' },
     krampus: { name: 'Krampus', hp: 1150, speed: 22, gold: 500, cost: 60, leak: 99, r: 28, melee: 16, freeze: true, boss: true, tip: 'Boss. Freezes nearby towers solid.' },
     queen: { name: 'Spider Queen', hp: 1700, speed: 22, gold: 500, cost: 60, leak: 99, r: 30, brood: true, melee: 16, split: ['spiderling', 26], boss: true, tip: 'Final boss. Bursts into a swarm.' },
