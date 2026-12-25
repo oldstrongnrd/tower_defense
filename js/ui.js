@@ -301,7 +301,7 @@
     left.innerHTML =
       '<h4>The loop</h4><ul><li><b>Day:</b> spend gold on towers and upgrades. Banners at each road show what is coming.</li>' +
       '<li><b>Night:</b> enemies march on your keep. Survive every night to win the realm.</li>' +
-      '<li><b>Watch every side:</b> new roads open as the nights go on, and flyers ignore roads — they follow the purple flight lines.</li>' +
+      '<li><b>Watch every side:</b> the attack takes a different road each night, marked in red by day, and more roads at once as the nights go on. Flyers ignore roads and follow the purple flight lines.</li>' +
       '<li><b>Dawn:</b> collect a bounty plus income from every farm.</li></ul>' +
       '<h4>Your hero</h4><ul><li>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the ground.</li>' +
       '<li>The hero fights anything nearby, reveals cloaked enemies and buffs towers inside the aura.</li>' +

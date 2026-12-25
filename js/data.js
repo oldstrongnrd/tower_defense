@@ -154,78 +154,90 @@
     shaman: { name: 'Shaman', hp: 70, speed: 44, gold: 16, cost: 3.5, leak: 2, r: 10, gap: 1.8, ward: 0.6, heal: true, tip: 'Heals other enemies nearby and resists magic.' },
     wraith: { name: 'Wraith', hp: 60, speed: 60, gold: 14, cost: 3, leak: 2, r: 10, gap: 1.0, cloak: true, tip: 'Cloaked. Only ninjas, Eagle Eye archers, the keep and your hero can reveal it.' },
     ogre: { name: 'Ogre', hp: 380, speed: 28, gold: 30, cost: 8, leak: 4, r: 17, gap: 2.4, melee: 8, split: ['goblin', 3], tip: 'Huge. Goblins tumble out when it falls.' },
-    demon: { name: 'Demon Lord', hp: 900, speed: 26, gold: 120, cost: 30, leak: 6, r: 20, gap: 4, melee: 12, haste: true, mini: true, tip: 'Mini-boss. Speeds up enemies around it.' },
+    demon: { name: 'Demon Lord', hp: 750, speed: 26, gold: 120, cost: 30, leak: 6, r: 20, gap: 4, melee: 12, haste: true, mini: true, tip: 'Mini-boss. Speeds up enemies around it.' },
     spiderling: { name: 'Spiderling', hp: 14, speed: 95, gold: 1, cost: 0.4, leak: 1, r: 6, gap: 0.25, tip: 'Tiny, fast, numerous.' },
-    robot: { name: 'Giant Robot', hp: 1500, speed: 20, gold: 300, cost: 60, leak: 99, r: 28, armor: 5, melee: 16, boss: true, tip: 'Boss. Heavily armoured.' },
-    dragon: { name: 'Mountain Dragon', hp: 1500, speed: 29, gold: 350, cost: 60, leak: 99, r: 30, flying: true, boss: true, tip: 'Boss. Flies over everything.' },
-    lich: { name: 'Dungeon Lich', hp: 1000, speed: 24, gold: 400, cost: 60, leak: 99, r: 24, ward: 0.4, teleport: true, boss: true, tip: 'Boss. Blinks forward and raises minions.' },
-    krampus: { name: 'Krampus', hp: 1500, speed: 22, gold: 500, cost: 60, leak: 99, r: 28, melee: 16, freeze: true, boss: true, tip: 'Boss. Freezes nearby towers solid.' },
-    queen: { name: 'Spider Queen', hp: 2200, speed: 22, gold: 500, cost: 60, leak: 99, r: 30, brood: true, melee: 16, split: ['spiderling', 26], boss: true, tip: 'Final boss. Bursts into a swarm.' },
+    robot: { name: 'Giant Robot', hp: 950, speed: 20, gold: 300, cost: 60, leak: 99, r: 28, armor: 5, melee: 16, boss: true, tip: 'Boss. Heavily armoured.' },
+    dragon: { name: 'Mountain Dragon', hp: 1200, speed: 29, gold: 350, cost: 60, leak: 99, r: 30, flying: true, boss: true, tip: 'Boss. Flies over everything.' },
+    lich: { name: 'Dungeon Lich', hp: 800, speed: 24, gold: 400, cost: 60, leak: 99, r: 24, ward: 0.4, teleport: true, boss: true, tip: 'Boss. Blinks forward and raises minions.' },
+    krampus: { name: 'Krampus', hp: 1150, speed: 22, gold: 500, cost: 60, leak: 99, r: 28, melee: 16, freeze: true, boss: true, tip: 'Boss. Freezes nearby towers solid.' },
+    queen: { name: 'Spider Queen', hp: 1700, speed: 22, gold: 500, cost: 60, leak: 99, r: 30, brood: true, melee: 16, split: ['spiderling', 26], boss: true, tip: 'Final boss. Bursts into a swarm.' },
   };
 
   // ------------------------------------------------------------------ maps
-  // paths: ground roads (opens[i] = first night road i is used).
+  // paths: ground roads. Which ones are attacked changes every night (see TD.activeRoads):
+  // early nights use one road at a time, in the order listed, and more are used at once as the
+  // realm goes on, until the final night uses them all. List them so neighbours come from different sides.
   // air: flight lines that flying enemies take instead of the roads.
   TD.MAPS = [
     {
-      id: 1, name: 'Greenfield', desc: 'Quiet farmland — until a second road opens behind you.', theme: 'meadow',
-      nights: 10, gold: 260, income: 50, pace: 1, lives: 20, budget: 10, hp: 1.2, boss: 'robot', minis: [6],
+      id: 1, name: 'Greenfield', desc: 'Quiet farmland with four roads in. They try a new one every night.', theme: 'meadow',
+      nights: 10, gold: 360, income: 90, pace: 0.9, lives: 20, budget: 7, hp: 1.2, boss: 'robot', minis: [6],
       unlock: [['goblin', 1], ['scout', 3], ['orc', 4], ['wyvern', 6], ['ogre', 8]],
-      castle: { x: 800, y: 380 }, opens: [1, 5],
+      castle: { x: 800, y: 380 },
       paths: [
         [[-40, 190], [230, 185], [350, 300], [250, 440], [400, 570], [620, 540], [700, 430], [735, 388]],
         [[1320, 150], [1100, 165], [1000, 300], [1095, 470], [950, 550], [850, 445]],
+        [[1180, 760], [1170, 650], [1040, 620], [900, 650], [780, 600], [840, 500], [815, 440]],
+        [[420, -40], [430, 90], [580, 120], [690, 200], [600, 290], [735, 350]],
       ],
       air: [[[-60, 660], [330, 620], [600, 380], [740, 372]], [[1340, 640], [1180, 330], [1000, 180], [850, 335]]],
     },
     {
-      id: 2, name: 'Mountain Pass', desc: 'Trails from the west, the east and over the summit.', theme: 'mountain',
-      nights: 12, gold: 320, income: 70, pace: 0.9, lives: 20, budget: 10, hp: 1.4, boss: 'dragon', minis: [5, 9],
+      id: 2, name: 'Mountain Pass', desc: 'Five trails over the mountain. Each night the attack shifts.', theme: 'mountain',
+      nights: 12, gold: 420, income: 110, pace: 0.8, lives: 20, budget: 5.2, hp: 1.4, boss: 'dragon', minis: [5, 9],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 4], ['shaman', 6], ['ogre', 7], ['wraith', 8]],
-      castle: { x: 640, y: 400 }, opens: [1, 2, 6],
+      castle: { x: 640, y: 400 },
       paths: [
         [[-40, 150], [240, 160], [380, 280], [320, 430], [470, 510], [570, 415]],
         [[1320, 560], [1060, 560], [940, 430], [1000, 280], [850, 200], [730, 290], [700, 365]],
-        [[470, -40], [480, 110], [600, 190], [545, 290], [578, 372]],
+        [[640, -40], [650, 60], [520, 110], [450, 200], [560, 250], [545, 320], [578, 372]],
+        [[900, 760], [880, 650], [740, 630], [600, 640], [540, 560], [650, 540], [648, 465]],
+        [[-40, 620], [160, 600], [230, 500], [320, 430], [470, 510], [570, 415]],
       ],
       air: [[[1340, 60], [1100, 330], [880, 520], [700, 420]], [[-60, 680], [200, 560], [420, 300], [590, 392]]],
     },
     {
-      id: 3, name: 'Dark Dungeon', desc: 'The keep sits at the heart of the maze. Four ways in.', theme: 'dungeon',
-      nights: 12, gold: 450, income: 100, pace: 0.85, lives: 20, budget: 8, hp: 1.3, boss: 'lich', minis: [4, 8],
+      id: 3, name: 'Dark Dungeon', desc: 'The keep sits at the heart of the maze. Six ways in.', theme: 'dungeon',
+      nights: 12, gold: 550, income: 140, pace: 0.8, lives: 20, budget: 6.2, hp: 1.3, boss: 'lich', minis: [4, 8],
       unlock: [['goblin', 1], ['orc', 2], ['scout', 4], ['wraith', 5], ['wyvern', 6], ['shaman', 7], ['ogre', 8]],
-      castle: { x: 640, y: 350 }, opens: [1, 3, 6, 9],
+      castle: { x: 640, y: 350 },
       paths: [
         [[-40, 130], [240, 130], [260, 400], [430, 570], [640, 560], [640, 410]],
         [[1320, 580], [1040, 580], [1020, 300], [850, 140], [640, 150], [640, 290]],
-        [[330, -40], [340, 90], [470, 260], [575, 345]],
-        [[960, 760], [950, 640], [820, 470], [705, 362]],
+        [[330, -40], [340, 90], [480, 110], [430, 230], [520, 250], [575, 345]],
+        [[960, 760], [950, 640], [800, 620], [880, 500], [760, 470], [705, 362]],
+        [[1320, 110], [1150, 120], [1020, 300], [850, 140], [640, 150], [640, 290]],
+        [[-40, 600], [130, 590], [260, 400], [430, 570], [640, 560], [640, 410]],
       ],
       air: [[[-60, 640], [200, 300], [420, 200], [590, 340]], [[1340, 80], [1100, 420], [860, 500], [690, 360]]],
     },
     {
       id: 4, name: 'Castle Siege', desc: 'They come from every side. One last stand.', theme: 'siege',
-      nights: 15, gold: 520, income: 130, pace: 0.75, lives: 20, budget: 5, hp: 1.4, boss: 'queen', minis: [5, 9, 12],
+      nights: 15, gold: 620, income: 170, pace: 0.72, lives: 20, budget: 5.6, hp: 1.4, boss: 'queen', minis: [5, 9, 12],
       unlock: [['goblin', 1], ['scout', 1], ['orc', 2], ['wyvern', 3], ['wraith', 4], ['shaman', 5], ['ogre', 6], ['spiderling', 8]],
-      castle: { x: 640, y: 370 }, opens: [1, 2, 4, 7, 10],
+      castle: { x: 640, y: 370 },
       paths: [
         [[-40, 360], [200, 350], [330, 260], [460, 330], [575, 372]],
         [[1320, 380], [1080, 390], [950, 480], [820, 400], [705, 378]],
-        [[650, -40], [660, 100], [790, 190], [710, 320]],
-        [[600, 760], [590, 640], [460, 545], [540, 455], [605, 428]],
+        [[650, -40], [660, 100], [790, 150], [860, 250], [760, 290], [710, 330]],
+        [[700, 760], [690, 650], [560, 620], [460, 545], [540, 455], [605, 428]],
         [[100, -40], [120, 120], [300, 150], [430, 190], [570, 335]],
+        [[1180, 760], [1160, 620], [1010, 600], [890, 520], [770, 480], [695, 415]],
+        [[-40, 640], [150, 620], [280, 500], [400, 480], [540, 455], [605, 428]],
       ],
       air: [[[1340, 40], [1050, 200], [900, 450], [700, 390]], [[-60, 700], [220, 540], [380, 280], [590, 360]], [[1340, 700], [1000, 620], [760, 520], [680, 410]]],
     },
     {
       id: 5, name: 'Winterfest', desc: 'A festive bonus realm. Krampus is coming to town.', theme: 'xmas', bonus: true,
-      nights: 12, gold: 480, income: 100, pace: 0.9, lives: 20, budget: 7.5, hp: 1.35, boss: 'krampus', minis: [4, 8],
+      nights: 12, gold: 580, income: 160, pace: 0.8, lives: 20, budget: 4.2, hp: 1.35, boss: 'krampus', minis: [4, 8],
       unlock: [['goblin', 1], ['scout', 1], ['orc', 2], ['wyvern', 3], ['wraith', 4], ['shaman', 5], ['ogre', 6], ['spiderling', 9]],
-      castle: { x: 1050, y: 360 }, opens: [1, 2, 6],
+      castle: { x: 1050, y: 360 },
       paths: [
         [[-40, 130], [290, 135], [420, 260], [300, 420], [470, 560], [750, 545], [840, 390], [965, 365]],
         [[1320, 115], [1060, 110], [830, 140], [700, 270], [840, 390], [965, 365]],
-        [[700, 760], [720, 650], [900, 610], [1010, 500], [1045, 428]],
+        [[1150, 760], [1140, 650], [980, 640], [900, 560], [1010, 500], [1045, 428]],
+        [[860, -40], [870, 70], [1010, 90], [1130, 150], [1200, 260], [1105, 335]],
+        [[200, 760], [210, 640], [300, 420], [470, 560], [750, 545], [840, 390], [965, 365]],
       ],
       air: [[[-60, 660], [400, 640], [760, 480], [990, 385]], [[1340, 690], [1200, 560], [1180, 250], [1100, 335]]],
     },
@@ -247,16 +259,27 @@
 
   // ----------------------------------------------------------------- waves
   // Returns { groups:[{type,count,gap,delay,path}], hpMul, boss }
+  // Roads attacked on night n. One road at a time early on, a different one each night;
+  // the number used at once grows steadily until the final night uses every road.
+  TD.activeRoads = function (map, n) {
+    const P = map.paths.length;
+    const count = Math.max(1, Math.min(P, 1 + Math.floor(((n - 1) * (P - 1)) / Math.max(1, map.nights - 1))));
+    const out = [];
+    for (let j = 0; j < count; j++) out.push((n - 1 + j) % P);
+    return out;
+  };
+
   TD.genWave = function (map, n) {
     const rnd = TD.rng(map.id * 977 + n * 131);
     const P = map.paths.length;
     const groups = [];
     const hpMul = map.hp * (1 + 0.1 * (n - 1) + 0.004 * (n - 1) * (n - 1));
     let budget = map.budget * (1 + 0.55 * (n - 1) + 0.06 * (n - 1) * (n - 1));
-    const open = map.paths.map((_, i) => i).filter(i => (map.opens[i] || 1) <= n);
-    const fresh = map.paths.map((_, i) => i).filter(i => i > 0 && map.opens[i] === n); // roads opening tonight
+    const open = TD.activeRoads(map, n);
+    // roads never attacked before tonight
+    const seen = new Set(); for (let k = 1; k < n; k++) TD.activeRoads(map, k).forEach(i => seen.add(i));
+    const fresh = open.filter(i => !seen.has(i));
     const airN = (map.air || []).length;
-    if (fresh.length) budget *= 0.8;
     const lane = () => open[Math.floor(rnd() * open.length)];
     const laneFor = type => (TD.ENEMIES[type].flying && airN ? P + Math.floor(rnd() * airN) : lane());
     let boss = null;
@@ -282,7 +305,7 @@
     picks.forEach((type, i) => {
       const def = TD.ENEMIES[type];
       let count = Math.max(1, Math.round((budget * shares[i]) / total / def.cost));
-      const split = open.length > 1 && count >= 6 ? 2 : 1;
+      const split = Math.min(open.length, count >= 12 ? 3 : count >= 5 ? 2 : 1);
       for (let s = 0; s < split; s++) {
         const c = s === 0 ? Math.ceil(count / split) : Math.floor(count / split);
         const path = laneFor(type);
@@ -290,10 +313,18 @@
       }
       delay += 3 + rnd() * 3;
     });
-    if (fresh.length) { // a newly opened road always sees some action
-      const g = groups.filter(g => !TD.ENEMIES[g.type].flying && !TD.ENEMIES[g.type].boss && !TD.ENEMIES[g.type].mini).pop();
-      if (g) g.path = fresh[0];
-    }
-    return { groups, hpMul, boss, newRoad: map.paths.findIndex((_, i) => i > 0 && map.opens[i] === n) };
+    // every road chosen for tonight sees some action
+    const ground = groups.filter(g => !TD.ENEMIES[g.type].flying && !TD.ENEMIES[g.type].boss && !TD.ENEMIES[g.type].mini);
+    open.forEach(r => {
+      if (groups.some(g => g.path === r)) return;
+      const used = {}; ground.forEach(g => { used[g.path] = (used[g.path] || 0) + 1; });
+      let g = ground.find(g => used[g.path] > 1);
+      if (!g) { // split the biggest group
+        const big = ground.slice().sort((a, b) => b.count - a.count)[0];
+        if (big && big.count >= 2) { const half = Math.floor(big.count / 2); big.count -= half; g = Object.assign({}, big, { count: half, delay: big.delay + 2 }); groups.push(g); ground.push(g); }
+      }
+      if (g) g.path = r;
+    });
+    return { groups, hpMul, boss, roads: open, fresh };
   };
 })();
