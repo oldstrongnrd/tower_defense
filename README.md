@@ -72,27 +72,33 @@ js/render.js    canvas drawing (all art is drawn in code)
 js/audio.js     synthesised sound effects
 js/ui.js        input, panels, menus, main loop
 js/cloud.js     optional Google sign-in and cloud saves (client side)
-functions/api/  Cloudflare Pages Function that verifies sign-ins and stores saves
+worker/         Cloudflare Worker that verifies sign-ins and stores saves
+wrangler.jsonc  Cloudflare deployment settings
 legacy/         the earlier single-file versions of the game
 ```
 
-Deploys via GitHub Pages straight from the repository root. That version is guest-only:
-progress is saved in the player's browser.
+Deploys two ways from the repository root:
+
+- **GitHub Pages**: guest-only. Progress is saved in the player's browser.
+- **Cloudflare Workers** (`wrangler.jsonc`): the same game plus optional Google sign-in.
 
 ## Google sign-in and cloud saves (optional)
 
-Hosted on Cloudflare Pages, the game can offer "Sign in with Google" so a player's stars
-follow them to any device. Signing in is optional; guests keep playing with browser saves.
-Until the three steps below are done, the sign-in row simply does not appear.
+On Cloudflare, the game can offer "Sign in with Google" so a player's stars follow them to
+any device. Signing in is optional; guests keep playing with browser saves. Until the steps
+below are done, the sign-in row simply does not appear.
 
 What is stored: one small record per player (stars per realm, sound setting, whether the
 help screen was seen), keyed by their Google account ID. No name or email is stored.
 
-### 1. Host the game on Cloudflare Pages
+### 1. Deploy the game as a Cloudflare Worker
 
-1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Pick this repository. Production branch `master`, build command empty, build output directory `/`.
-3. Deploy and note the address, for example `https://tower-defense.pages.dev`.
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Import a repository**, and pick this repository.
+2. Keep the Worker name `tower-defense` (it must match `name` in `wrangler.jsonc`), production
+   branch `master`, no build command, deploy command `npx wrangler deploy`.
+3. Deploy and note the address, for example `https://tower-defense.<your-subdomain>.workers.dev`.
+
+The first deploy creates the KV namespace for saves automatically and binds it as `SAVES`.
 
 ### 2. Create a Google client ID
 
@@ -105,13 +111,10 @@ help screen was seen), keyed by their Google account ID. No name or email is sto
    and no trailing slash. Add any custom domain you use as well.
 5. Copy the **Client ID** (it ends in `.apps.googleusercontent.com`). The client secret is not used.
 
-### 3. Connect the two in Cloudflare
+### 3. Give the Worker the client ID
 
-1. **Storage & Databases → KV** → create a namespace, for example `nightwatch-saves`.
-2. Open the Pages project → **Settings → Bindings** → add a **KV namespace** binding with the
-   variable name `SAVES` pointing at that namespace.
-3. **Settings → Variables and Secrets** → add `GOOGLE_CLIENT_ID` with the client ID from step 2.
-4. **Deployments** → retry the latest deployment so the new settings take effect.
+1. Open the Worker → **Settings → Variables and Secrets** → add a variable named
+   `GOOGLE_CLIENT_ID` with the client ID from step 2, and deploy the change.
 
 Open the site: the realm select screen now shows a Google sign-in button under the menu buttons.
 
@@ -126,7 +129,7 @@ Open the site: the realm select screen now shows a Google sign-in button under t
 ### Running it locally
 
 ```bash
-npx wrangler pages dev . --kv SAVES --binding GOOGLE_CLIENT_ID=your-client-id
+npx wrangler dev --var GOOGLE_CLIENT_ID:your-client-id
 ```
 
-For real sign-ins locally, also add `http://localhost:8788` to the client's authorized origins.
+For real sign-ins locally, also add `http://localhost:8787` to the client's authorized origins.

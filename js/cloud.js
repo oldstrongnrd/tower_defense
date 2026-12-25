@@ -1,5 +1,5 @@
 // Optional Google sign-in and cloud saves.
-// Only switches on when the site is served with the /api functions (Cloudflare Pages)
+// Only switches on when the site is served with the /api Worker (Cloudflare)
 // and they are configured. Anywhere else the game stays guest-only, saving in the browser.
 (function () {
   'use strict';
