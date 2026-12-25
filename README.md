@@ -48,8 +48,8 @@ all. By day, tonight's roads are marked with red dashes and the dawn banner
 names the directions. Flying enemies ignore the roads and
 follow their own flight lines (shown in purple during the day). Pick one of
 three random boons before each realm. Stars and unlocks are saved in your
-browser. Clear all four to unlock **Winterfest**, a snowy Christmas bonus realm
-where Krampus freezes your towers.
+browser. **Winterfest**, a snowy Christmas bonus realm where Krampus freezes your
+towers, is open from the start.
 
 ## Controls
 
