@@ -1,8 +1,9 @@
-// Cloudflare Pages Function: Google sign-in and cloud saves for Nightwatch.
+// Cloudflare Worker: Google sign-in and cloud saves for Nightwatch.
+// Handles /api/*; every other request is served from the static game files.
 //
-// Needs two things configured on the Pages project (see README):
-//   GOOGLE_CLIENT_ID  environment variable: the Google OAuth web client ID
-//   SAVES             KV namespace binding: holds saves and sessions
+// Needs two things on the Worker (see README):
+//   GOOGLE_CLIENT_ID  variable: the Google OAuth web client ID (set in the dashboard)
+//   SAVES             KV namespace binding: holds saves and sessions (declared in wrangler.jsonc)
 //
 // Stored data is keyed by the Google account ID only. No name or email is kept.
 
@@ -111,7 +112,7 @@ async function readBody(request) {
   try { return JSON.parse(text); } catch (e) { return null; }
 }
 
-export async function onRequest({ request, env }) {
+export async function handleApi(request, env) {
   const url = new URL(request.url);
   const route = request.method + ' ' + url.pathname.replace(/\/+$/, '');
   const clientId = env.GOOGLE_CLIENT_ID, ready = !!(clientId && env.SAVES);
@@ -166,3 +167,10 @@ export async function onRequest({ request, env }) {
 
   return json({ error: 'not found' }, 404);
 }
+
+export default {
+  async fetch(request, env) {
+    if (new URL(request.url).pathname.startsWith('/api/')) return handleApi(request, env);
+    return env.ASSETS.fetch(request);
+  },
+};
