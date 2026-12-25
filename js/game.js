@@ -127,6 +127,7 @@
   function win() {
     G.phase = 'won';
     G.stars = G.lives >= G.maxLives ? 3 : G.lives >= G.maxLives / 2 ? 2 : 1;
+    G.firstClear = !TD.save.stars[G.map.id];
     TD.save.stars[G.map.id] = Math.max(TD.save.stars[G.map.id] || 0, G.stars);
     TD.persist(); TD.sfx('win');
     if (TD.onEnd) TD.onEnd();
@@ -281,7 +282,7 @@
     if (!e.alive) return;
     if (e.stunT > 0) e.stunT -= dt; else e.d += sp * dt;
     const def = e.def;
-    if (def.heal || def.haste || def.teleport || def.brood) {
+    if (def.heal || def.haste || def.teleport || def.brood || def.freeze) {
       e.abT -= dt;
       if (e.abT <= 0) {
         if (def.heal) {
@@ -298,6 +299,11 @@
           for (let i = 0; i < 2; i++) spawn('goblin', e.path, e.d - 10 * i);
           e.d += 90; placeEnemy(e);
           fx({ kind: 'ring', x: e.x, y: e.y, r: 50, life: 0.4, color: '#c58cff' });
+          TD.sfx('zap');
+        } else if (def.freeze) {
+          e.abT = 6.5;
+          fx({ kind: 'ring', x: e.x, y: e.y, r: 170, life: 0.6, color: '#bfe6ff' });
+          for (const t of G.towers) if (!t.def.econ && Math.hypot(t.x - e.x, t.y - e.y) < 170) t.frozenT = 2.5;
           TD.sfx('zap');
         } else if (def.brood) {
           e.abT = 4;
@@ -397,6 +403,7 @@
     const s = t.stats;
     if (t.recoil > 0) t.recoil -= dt * 5;
     if (t.def.econ || !s.dmg) return;
+    if (t.frozenT > 0) { t.frozenT -= dt; return; }
     const h = G.hero;
     t.buffed = !t.castle && h.down <= 0 && Math.hypot(t.x - h.x, t.y - h.y) < G.castle.stats.aura;
     t.cd -= dt * (t.buffed && h.rallyT > 0 ? 1.5 : 1);

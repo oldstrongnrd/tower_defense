@@ -113,10 +113,10 @@ kbd { font: 600 11px system-ui, sans-serif; background: rgba(255, 255, 255, 0.14
 .title { font: 700 76px Georgia, "Times New Roman", serif; letter-spacing: 0.06em; margin: 0; color: var(--cream); text-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); }
 .title span { color: var(--gold); }
 .tag { color: var(--muted); font-size: 17px; margin: 6px 0 30px; }
-.maps { display: flex; gap: 16px; justify-content: center; }
-.map { width: 232px; background: var(--panel); border-radius: 16px; padding: 10px 10px 14px; border: 2px solid transparent; text-align: left; transition: transform 0.1s; }
+.maps { display: flex; gap: 14px; justify-content: center; }
+.map { width: 212px; background: var(--panel); border-radius: 16px; padding: 10px 10px 14px; border: 2px solid transparent; text-align: left; transition: transform 0.1s; }
 .map:hover:not(.locked) { border-color: var(--gold); transform: translateY(-4px); }
-.map canvas { width: 208px; height: 117px; border-radius: 10px; display: block; margin-bottom: 10px; }
+.map canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; display: block; margin-bottom: 10px; }
 .map b { font: 700 19px Georgia, serif; display: block; }
 .map small { display: block; color: var(--muted); font-size: 12.5px; margin: 3px 0 8px; min-height: 32px; line-height: 1.3; }
 .map .row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
@@ -124,6 +124,11 @@ kbd { font: 600 11px system-ui, sans-serif; background: rgba(255, 255, 255, 0.14
 .stars i { font-style: normal; }
 .stars i.on { color: var(--gold); }
 .map.locked { opacity: 0.45; cursor: default; }
+.map.bonus { border-color: rgba(217, 74, 74, 0.6); }
+.map.bonus.locked { opacity: 0.75; }
+.map.bonus b { color: #ff8a7a; }
+.sheet p.unlock { color: var(--gold); }
+.sheet p.unlock b { color: #ff8a7a; }
 .links { margin-top: 26px; display: flex; gap: 12px; justify-content: center; align-items: center; }
 .btn { height: 42px; padding: 0 22px; border-radius: 12px; background: rgba(255, 255, 255, 0.1); font-weight: 700; font-size: 15px; text-decoration: none; color: var(--cream); display: inline-flex; align-items: center; }
 .btn:hover { background: rgba(255, 255, 255, 0.2); }

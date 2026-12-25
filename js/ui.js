@@ -222,6 +222,16 @@
     }, 208, 117);
   }
 
+  function giftThumb() {
+    return icon(x => {
+      x.fillStyle = '#1f2a4a'; x.fillRect(0, 0, 208, 117);
+      x.fillStyle = 'rgba(255,255,255,0.7)'; for (let i = 0; i < 40; i++) { x.beginPath(); x.arc((i * 61.3) % 208, (i * 37.7) % 117, 1 + (i % 3) * 0.6, 0, 7); x.fill(); }
+      x.fillStyle = '#c93a3a'; x.fillRect(79, 48, 50, 40); x.fillStyle = '#d94a4a'; x.fillRect(75, 38, 58, 13);
+      x.fillStyle = '#f2c14e'; x.fillRect(100, 38, 8, 50);
+      x.beginPath(); x.arc(96, 33, 8, 0, 7); x.arc(112, 33, 8, 0, 7); x.fill();
+    }, 208, 117);
+  }
+
   function showMenu() {
     G.phase = 'menu'; G.selected = null; G.placing = null; G.paused = false;
     const s = el('div', 'sheet');
@@ -229,11 +239,11 @@
     s.appendChild(el('div', 'tag', 'Build by day. Ride out and hold the line by night.'));
     const maps = el('div', 'maps');
     TD.MAPS.forEach((m, i) => {
-      const locked = i > 0 && !(TD.save.stars[TD.MAPS[i - 1].id] > 0);
-      const b = el('button', 'map' + (locked ? ' locked' : ''));
-      b.appendChild(mapThumb(m));
-      b.appendChild(el('b', '', m.name));
-      b.appendChild(el('small', '', locked ? 'Clear ' + TD.MAPS[i - 1].name + ' to unlock.' : m.desc));
+      const locked = m.bonus ? !TD.MAPS.every(o => o.bonus || TD.save.stars[o.id] > 0) : i > 0 && !(TD.save.stars[TD.MAPS[i - 1].id] > 0);
+      const b = el('button', 'map' + (locked ? ' locked' : '') + (m.bonus ? ' bonus' : ''));
+      b.appendChild(m.bonus && locked ? giftThumb() : mapThumb(m));
+      b.appendChild(el('b', '', m.bonus && locked ? '? ? ?' : m.name));
+      b.appendChild(el('small', '', locked ? (m.bonus ? 'Clear all four realms to unwrap a festive bonus realm.' : 'Clear ' + TD.MAPS[i - 1].name + ' to unlock.') : m.desc));
       b.appendChild(el('div', 'row', '<span>' + m.nights + ' nights · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + stars(TD.save.stars[m.id] || 0)));
       if (!locked) b.onclick = () => { TD.sfx('click'); showPerks(i); };
       maps.appendChild(b);
@@ -265,12 +275,13 @@
   }
 
   function showEnd() {
-    const won = G.phase === 'won', s = el('div', 'sheet card-sheet');
+    const won = G.phase === 'won', s = el('div', 'sheet card-sheet'), wasLocked = G.firstClear;
     s.appendChild(el('h2', won ? 'win' : 'lose', won ? 'The realm is safe' : 'The keep has fallen'));
     if (won) s.appendChild(el('div', 'bigstars', stars(G.stars)));
     s.appendChild(el('p', '', (won ? G.map.name + ' held for ' + G.map.nights + ' nights' : 'You held ' + G.map.name + ' for ' + G.night + ' of ' + G.map.nights + ' nights') + ' · ' + G.kills + ' enemies defeated'));
     const links = el('div', 'links');
     const next = TD.MAPS[G.mapIdx + 1];
+    if (won && next && next.bonus && wasLocked) s.appendChild(el('p', 'unlock', 'You have cleared every realm — a festive bonus realm has been unwrapped: <b>' + next.name + '</b>'));
     if (won && next) { const b = el('button', 'btn primary', 'Next realm: ' + next.name); b.onclick = () => showPerks(G.mapIdx + 1); links.appendChild(b); }
     const r = el('button', 'btn' + (won && next ? '' : ' primary'), won ? 'Play again' : 'Try again'); r.onclick = () => showPerks(G.mapIdx); links.appendChild(r);
     const m = el('button', 'btn', 'Realm select'); m.onclick = showMenu; links.appendChild(m);

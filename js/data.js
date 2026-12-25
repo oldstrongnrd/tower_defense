@@ -159,6 +159,7 @@
     robot: { name: 'Giant Robot', hp: 1500, speed: 20, gold: 300, cost: 60, leak: 99, r: 28, armor: 5, melee: 16, boss: true, tip: 'Boss. Heavily armoured.' },
     dragon: { name: 'Mountain Dragon', hp: 1500, speed: 29, gold: 350, cost: 60, leak: 99, r: 30, flying: true, boss: true, tip: 'Boss. Flies over everything.' },
     lich: { name: 'Dungeon Lich', hp: 1000, speed: 24, gold: 400, cost: 60, leak: 99, r: 24, ward: 0.4, teleport: true, boss: true, tip: 'Boss. Blinks forward and raises minions.' },
+    krampus: { name: 'Krampus', hp: 1500, speed: 22, gold: 500, cost: 60, leak: 99, r: 28, melee: 16, freeze: true, boss: true, tip: 'Boss. Freezes nearby towers solid.' },
     queen: { name: 'Spider Queen', hp: 2200, speed: 22, gold: 500, cost: 60, leak: 99, r: 30, brood: true, melee: 16, split: ['spiderling', 26], boss: true, tip: 'Final boss. Bursts into a swarm.' },
   };
 
@@ -202,6 +203,16 @@
         [[-40, 615], [370, 600], [590, 480], [850, 555], [1050, 400]],
       ],
     },
+    {
+      id: 5, name: 'Winterfest', desc: 'A festive bonus realm. Krampus is coming to town.', theme: 'xmas', bonus: true,
+      nights: 12, gold: 480, income: 80, lives: 20, budget: 11, hp: 1.4, boss: 'krampus', minis: [4, 8],
+      unlock: [['goblin', 1], ['scout', 1], ['orc', 2], ['wyvern', 3], ['wraith', 4], ['shaman', 5], ['ogre', 6], ['spiderling', 9]],
+      castle: { x: 1050, y: 360 },
+      paths: [
+        [[-40, 130], [290, 135], [420, 260], [300, 420], [470, 560], [750, 545], [840, 390], [965, 365]],
+        [[1320, 115], [1060, 110], [830, 140], [700, 270], [840, 390], [965, 365]],
+      ],
+    },
   ];
 
   // ----------------------------------------------------------------- perks
@@ -232,7 +243,7 @@
     if (n === map.nights) boss = map.boss;
     else if (map.minis.includes(n)) boss = 'demon';
     if (boss) {
-      groups.push({ type: boss, count: 1, gap: 1, delay: 7, path: lane() });
+      groups.push({ type: boss, count: 1, gap: 1, delay: 7, path: boss === 'demon' ? lane() : 0 });
       budget *= boss === 'demon' ? 0.65 : 0.7;
     }
     const avail = map.unlock.filter(u => u[1] <= n);

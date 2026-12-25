@@ -8,11 +8,12 @@
     meadow: { ground: '#8cc06a', blot: ['#7fb65f', '#9aca76', '#84ba63'], road: '#e9d9a6', edge: '#c9b47c', tree: ['#3f8f52', '#57a663'], trunk: '#6b4a2e', rock: '#b8b8a8', night: '14,22,58' },
     mountain: { ground: '#b7b0a0', blot: ['#aaa392', '#c4beb0', '#e9ecef'], road: '#8f8676', edge: '#6f6759', tree: ['#3c6b58', '#4f8068'], trunk: '#5a4632', rock: '#8a8478', night: '16,20,50' },
     dungeon: { ground: '#3d3c50', blot: ['#363547', '#45445a', '#333244'], road: '#6a6882', edge: '#2a2938', tree: ['#5a4a7a', '#6c5a90'], trunk: '#2a2938', rock: '#55546a', night: '6,6,22' },
+    xmas: { ground: '#e6f0f7', blot: ['#d6e6f2', '#f4f9fc', '#dcebf5'], road: '#b9d3e6', edge: '#8fb0c9', tree: ['#2f7d4f', '#3f9460'], trunk: '#5c3d24', rock: '#c93a3a', night: '12,24,70' },
     siege: { ground: '#cfa869', blot: ['#c49c5c', '#d8b478', '#b98f52'], road: '#f1e4c2', edge: '#a8854c', tree: ['#c0562f', '#dd8a2e'], trunk: '#5c3d24', rock: '#a59a88', night: '30,14,40' },
   };
   TD.THEMES = THEMES;
 
-  const ECOL = { goblin: '#6fae3a', scout: '#e2a43f', orc: '#4b7a48', wyvern: '#8a63c9', shaman: '#3fa7b5', wraith: '#cfd8ee', ogre: '#a9743f', demon: '#c93a3a', spiderling: '#33303a', robot: '#8d99a6', dragon: '#d2552f', lich: '#7b4fc4', queen: '#2b2630' };
+  const ECOL = { goblin: '#6fae3a', scout: '#e2a43f', orc: '#4b7a48', wyvern: '#8a63c9', shaman: '#3fa7b5', wraith: '#cfd8ee', ogre: '#a9743f', demon: '#c93a3a', spiderling: '#33303a', robot: '#8d99a6', dragon: '#d2552f', lich: '#7b4fc4', queen: '#2b2630', krampus: '#5a3b2e' };
   TD.enemyColor = t => ECOL[t] || '#fff';
 
   function shade(hex, amt) {
@@ -73,7 +74,7 @@
   // small ground details baked into the background (grass tufts, flowers, cracks)
   function drawFlat(c, d, th, theme) {
     if (theme === 'meadow') { for (let i = 0; i < 5; i++) circle(c, d.x + Math.cos(i * 2.4) * 12 * d.s, d.y + Math.sin(i * 2.4) * 8 * d.s, 2.6, i % 2 ? '#fff6c4' : '#ffb7c8'); }
-    else if (theme === 'mountain') { ell(c, d.x, d.y, 26 * d.s, 12 * d.s, 'rgba(255,255,255,0.55)'); }
+    else if (theme === 'mountain' || theme === 'xmas') { ell(c, d.x, d.y, 26 * d.s, 12 * d.s, theme === 'xmas' ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.55)'); }
     else if (theme === 'dungeon') { c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 2; c.beginPath(); c.moveTo(d.x - 14, d.y); c.lineTo(d.x, d.y + 6); c.lineTo(d.x + 6, d.y - 8); c.lineTo(d.x + 18, d.y - 2); c.stroke(); }
     else { for (let i = 0; i < 4; i++) ell(c, d.x + Math.cos(i * 1.7) * 12, d.y + Math.sin(i * 1.7) * 7, 5, 3, i % 2 ? '#c0562f' : '#dd8a2e'); }
   }
@@ -83,6 +84,14 @@
     const th = THEMES[G.map.theme], s = d.s;
     if (d.k < 0.55) return;
     for (const t of G.towers) if (Math.hypot(t.x - d.x, t.y - d.y) < 44) return;
+    if (d.k > 0.8 && G.map.theme === 'xmas') { // present
+      const col = ['#c93a3a', '#3f9460', '#3b5fa8'][Math.floor(d.k * 100) % 3], w = 13 * s;
+      shadow(c, d.x + 2, d.y + 3, w * 1.2);
+      rr(c, d.x - w, d.y - w * 1.3, w * 2, w * 1.5, 2, col); rr(c, d.x - w - 1.5, d.y - w * 1.6, w * 2 + 3, w * 0.5, 2, shade(col, 0.1));
+      rr(c, d.x - 2.5, d.y - w * 1.6, 5, w * 1.8, 0, '#f2c14e');
+      circle(c, d.x - 4, d.y - w * 1.75, 4, '#f2c14e'); circle(c, d.x + 4, d.y - w * 1.75, 4, '#f2c14e');
+      return;
+    }
     if (d.k > 0.86) { // rock
       shadow(c, d.x, d.y + 4, 16 * s);
       poly(c, [d.x - 15 * s, d.y + 4, d.x - 9 * s, d.y - 10 * s, d.x + 4 * s, d.y - 14 * s, d.x + 15 * s, d.y - 3 * s, d.x + 12 * s, d.y + 5], th.rock);
@@ -94,8 +103,17 @@
     } else { // tree
       shadow(c, d.x, d.y + 3, 17 * s);
       rr(c, d.x - 3 * s, d.y - 14 * s, 6 * s, 16 * s, 2, th.trunk);
-      const pine = G.map.theme === 'mountain';
-      if (pine) { for (let i = 0; i < 3; i++) poly(c, [d.x - (17 - i * 4) * s, d.y - (10 + i * 11) * s, d.x, d.y - (32 + i * 11) * s, d.x + (17 - i * 4) * s, d.y - (10 + i * 11) * s], th.tree[i % 2]); }
+      const xmas = G.map.theme === 'xmas', pine = G.map.theme === 'mountain' || xmas;
+      if (pine) {
+        for (let i = 0; i < 3; i++) poly(c, [d.x - (17 - i * 4) * s, d.y - (10 + i * 11) * s, d.x, d.y - (32 + i * 11) * s, d.x + (17 - i * 4) * s, d.y - (10 + i * 11) * s], th.tree[i % 2]);
+        if (xmas) {
+          for (let i = 0; i < 3; i++) poly(c, [d.x - (7 - i * 2) * s, d.y - (24 + i * 11) * s, d.x, d.y - (32 + i * 11) * s, d.x + (7 - i * 2) * s, d.y - (24 + i * 11) * s], '#fff');
+          const cols = ['#ff5a5a', '#ffd95a', '#59c2ff', '#ff9a3c'];
+          for (let i = 0; i < 6; i++) { const on = Math.sin(G.time * 3 + i * 1.7 + d.x) > -0.3; c.globalAlpha = on ? 1 : 0.35; circle(c, d.x + (((i * 37) % 22) - 11) * s * (1 - i * 0.1), d.y - (12 + i * 5.5) * s, 2.4, cols[i % 4]); }
+          c.globalAlpha = 1;
+          poly(c, [d.x, d.y - 60 * s, d.x + 3, d.y - 54 * s, d.x - 4, d.y - 57 * s, d.x + 4, d.y - 57 * s, d.x - 3, d.y - 54 * s], '#ffd95a');
+        }
+      }
       else { circle(c, d.x, d.y - 28 * s, 17 * s, th.tree[0]); circle(c, d.x - 5 * s, d.y - 33 * s, 10 * s, th.tree[1]); }
     }
   }
@@ -164,7 +182,7 @@
   function drawCastle(c) {
     const k = G.castle, x = k.x, y = k.y, A = k.tiers[0];
     ell(c, x + 4, y + 30, 66, 22, 'rgba(0,0,0,0.22)');
-    const stone = G.map.theme === 'dungeon' ? '#8f8ba8' : '#d9d2c1', dark = shade(stone, -0.1), roof = '#3b5fa8';
+    const stone = G.map.theme === 'dungeon' ? '#8f8ba8' : '#d9d2c1', dark = shade(stone, -0.1), roof = G.map.theme === 'xmas' ? '#c93a3a' : '#3b5fa8';
     rr(c, x - 50, y - 26, 100, 56, 4, stone); rr(c, x - 50, y - 26, 30, 56, 4, dark);
     for (let i = 0; i < 6; i++) rr(c, x - 50 + i * 17.6, y - 35, 12, 11, 2, stone);
     rr(c, x - 12, y + 4, 24, 26, 10, '#5c3d24'); rr(c, x - 9, y + 8, 18, 22, 8, '#3d2817');
@@ -232,6 +250,14 @@
       rr(c, -r * 0.8, -r * 0.75, r * 1.6, r * 1.5, 6, col); rr(c, -r * 0.8, -r * 0.75, r * 1.6, 9, 5, shade(col, 0.1));
       rr(c, r * 0.25, -r * 0.45, r * 0.4, r * 0.9, 3, '#2a3340'); circle(c, r * 0.45, -6, 3.5, '#ff5a5a'); circle(c, r * 0.45, 6, 3.5, '#ff5a5a');
       circle(c, -r * 0.3, 0, 6, '#f2c14e'); for (let i = 0; i < 4; i++) circle(c, -r * 0.6 + (i % 2) * r * 1.2, (i < 2 ? -1 : 1) * r * 0.55, 2, '#5e6873');
+    } else if (type === 'krampus') {
+      circle(c, -4, -r + 3 + walk, 7, dk); circle(c, -4, r - 3 - walk, 7, dk);
+      circle(c, 0, 0, r, col); circle(c, 2, 0, r * 0.62, shade(col, 0.08));
+      c.strokeStyle = '#e8e2d2'; c.lineWidth = 6; c.lineCap = 'round';
+      [1, -1].forEach(s => { c.beginPath(); c.moveTo(r * 0.3, s * r * 0.7); c.quadraticCurveTo(-r * 0.5, s * r * 1.7, r * 0.9, s * r * 1.5); c.stroke(); });
+      circle(c, r * 0.55, -6, 3.4, '#ffe28a'); circle(c, r * 0.55, 6, 3.4, '#ffe28a');
+      rr(c, r * 0.75, -3, 13, 6, 3, '#c93a3a');
+      c.strokeStyle = '#9aa3ad'; c.lineWidth = 3; c.beginPath(); c.arc(-r * 0.2, 0, r * 0.8, 1.9, 4.4); c.stroke();
     } else if (type === 'lich') {
       poly(c, [0, -r, -r * 1.8, -r * 0.7, -r * 1.3 + walk, 0, -r * 1.8, r * 0.7, 0, r], dk); circle(c, 0, 0, r, col);
       circle(c, r * 0.25, 0, r * 0.55, '#e8e2d2'); circle(c, r * 0.45, -4, 2.6, '#7dffb0'); circle(c, r * 0.45, 4, 2.6, '#7dffb0');
@@ -249,7 +275,12 @@
     c.save(); c.rotate(Math.atan2(e.dy, e.dx));
     TD.drawEnemy(c, e.type, e.r, G.time + e.born * 7);
     if (e.hitT > 0) { c.globalAlpha = 0.55; circle(c, 0, 0, e.r, '#fff'); }
-    c.restore(); c.globalAlpha = 1;
+    c.restore();
+    if (G.map.theme === 'xmas' && e.type !== 'spiderling') { // santa hats for everyone
+      const k = e.r / 10, hy = -e.r * 0.75;
+      poly(c, [-6 * k, hy, 1 * k, hy - 12 * k, 6 * k, hy], '#d83a3a'); rr(c, -7 * k, hy - 2 * k, 14 * k, 4 * k, 2 * k, '#fff'); circle(c, 2 * k, hy - 12 * k, 2.6 * k, '#fff');
+    }
+    c.globalAlpha = 1;
     if (e.slowT > 0) { c.strokeStyle = '#9ad8ff'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, e.r + 2, 0, TAU); c.stroke(); }
     if (e.burnT > 0) { const f = Math.sin(G.time * 18 + e.born) * 2; poly(c, [-4, -e.r, 0, -e.r - 10 - f, 4, -e.r], '#ff8a3c'); }
     if (e.poisonT > 0) circle(c, e.r * 0.7, -e.r * 0.8, 3, '#7dd957');
@@ -405,6 +436,7 @@
         if (pop < 1) { c.save(); c.translate(t.x, t.y); c.scale(1, pop); c.translate(-t.x, -t.y); }
         TD.drawTower(c, t.type, t.x, t.y, t.angle, t.tiers, G.time, t.recoil);
         if (pop < 1) c.restore();
+        if (t.frozenT > 0) { c.globalAlpha = 0.6; rr(c, t.x - 24, t.y - 58, 48, 70, 10, '#bfe6ff'); c.globalAlpha = 0.9; poly(c, [t.x - 14, t.y - 50, t.x - 8, t.y - 30, t.x - 18, t.y - 34], '#fff'); c.globalAlpha = 1; }
         if (t.buffed) { poly(c, [t.x - 5, t.y - 62, t.x, t.y - 70, t.x + 5, t.y - 62], G.hero.rallyT > 0 ? '#ffd95a' : 'rgba(255,255,255,0.8)'); }
       } else if (o.e) drawEnemy(c, o.e);
       else if (o.k) { if (sel === G.castle) { c.strokeStyle = '#ffd95a'; c.lineWidth = 3; c.beginPath(); c.ellipse(G.castle.x, G.castle.y + 28, 74, 26, 0, 0, TAU); c.stroke(); } drawCastle(c); }
@@ -430,6 +462,13 @@
       c.imageSmoothingEnabled = true; c.drawImage(light, 0, 0, W, H);
     }
 
+    if (G.map.theme === 'xmas') { // snowfall
+      c.fillStyle = 'rgba(255,255,255,0.85)';
+      for (let i = 0; i < 90; i++) {
+        const x = (i * 97.3 + G.time * (12 + (i % 4) * 6) + Math.sin(G.time * 0.8 + i) * 18) % W, y = (i * 53.7 + G.time * (38 + (i % 5) * 14)) % H;
+        c.beginPath(); c.arc(x, y, 1.4 + (i % 3) * 0.7, 0, TAU); c.fill();
+      }
+    }
     for (const f of G.floaters) {
       c.globalAlpha = Math.min(1, (1 - f.t / f.life) * 2); c.font = '800 ' + (f.big ? 13 : 15) + 'px system-ui,sans-serif'; c.textAlign = 'center';
       c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.strokeText(f.text, f.x, f.y); c.fillStyle = f.color; c.fillText(f.text, f.x, f.y);

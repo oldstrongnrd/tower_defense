@@ -41,7 +41,8 @@ Mountain Dragon, Dungeon Lich and Spider Queen.
 
 ### Realms
 Greenfield (1 road) → Mountain Pass (2 roads) → Dark Dungeon (2 roads, keep in
-the middle) → Castle Siege (3 roads). Pick one of three random boons before
+the middle) → Castle Siege (3 roads). Clear all four to unlock **Winterfest**, a
+snowy Christmas bonus realm where Krampus freezes your towers. Pick one of three random boons before
 each realm. Stars and unlocks are saved in your browser.
 
 ## Controls
