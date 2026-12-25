@@ -295,12 +295,43 @@
   }
 
   // ------------------------------------------------------------------ hero
-  TD.drawHero = function (c, x, y, face, t, moving, swing, ang) {
+  TD.drawHero = function (c, x, y, face, t, moving, swing, ang, festive) {
     c.save(); c.translate(x, y);
     shadow(c, 0, 12, 20, 8);
     const bob = moving ? Math.sin(t * 14) * 2 : Math.sin(t * 2.5) * 0.8;
     c.save(); c.scale(face, 1);
     const leg = moving ? Math.sin(t * 14) * 4 : 0;
+    if (festive) { // Santa on a red-nosed reindeer
+      const fur = '#9a6a3c', dark = '#6b4526', hb = bob * 0.3;
+      rr(c, -12 + leg, 2, 4, 13, 2, dark); rr(c, 9 - leg, 2, 4, 13, 2, dark);
+      rr(c, -13 + leg, 13, 6, 3, 1, '#2b2118'); rr(c, 8 - leg, 13, 6, 3, 1, '#2b2118');
+      ell(c, 0, -2 + hb, 18, 9, fur); ell(c, 1, 2 + hb, 13, 5, '#c79a6a');
+      circle(c, -18, -5 + hb, 4, '#f4f1ea'); // tail
+      poly(c, [10, -7 + hb, 19, -17 + bob, 24, -14 + bob, 16, 1 + hb], fur); // neck
+      ell(c, 24, -15 + bob, 8, 5.5, fur); poly(c, [17, -19 + bob, 15, -25 + bob, 21, -20 + bob], dark); // head, ear
+      c.strokeStyle = '#e9dcc0'; c.lineWidth = 2; c.lineCap = 'round'; // antlers
+      c.beginPath(); c.moveTo(20, -20 + bob); c.lineTo(19, -31 + bob); c.moveTo(19.5, -26 + bob); c.lineTo(14, -30 + bob); c.moveTo(19.3, -28 + bob); c.lineTo(24, -33 + bob);
+      c.moveTo(24, -20 + bob); c.lineTo(27, -29 + bob); c.moveTo(26, -25 + bob); c.lineTo(31, -28 + bob); c.stroke();
+      circle(c, 25, -16.5 + bob, 1.3, '#1b1410');
+      circle(c, 32, -14 + bob, 5.5, 'rgba(255,70,60,' + (0.22 + Math.sin(t * 5) * 0.1) + ')'); circle(c, 32, -14 + bob, 3, '#ff3b30'); circle(c, 31, -15 + bob, 1, '#ffb3ad'); // glowing red nose
+      c.strokeStyle = '#2f7d4f'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(13, -11 + hb); c.lineTo(17, 0 + hb); c.stroke(); circle(c, 15.5, -4 + hb, 2, '#f2c14e'); // collar and bell
+      rr(c, -11, -9 + hb, 19, 8, 3, '#2f7d4f'); rr(c, -11, -3 + hb, 19, 2, 1, '#f2c14e'); // saddle blanket
+      rr(c, -4, -12 + bob, 6, 12, 2, '#a82828'); rr(c, -5, -1 + bob, 8, 4, 1, '#1b1410'); // leg and boot
+      rr(c, -7, -24 + bob, 14, 15, 4, '#c93a3a'); rr(c, -1.5, -24 + bob, 3, 15, 1, '#f4f1ea'); rr(c, -7, -15 + bob, 14, 3, 1, '#1b1410'); rr(c, -2, -15.5 + bob, 4, 4, 1, '#f2c14e'); // coat, trim, belt
+      rr(c, -8, -11 + bob, 16, 3, 1.5, '#f4f1ea');
+      circle(c, 0, -28 + bob, 6, '#f1c9a5'); ell(c, 1.5, -24 + bob, 6, 4.5, '#f4f1ea'); circle(c, 5.5, -28 + bob, 1.6, '#f2a79a'); // face, beard, nose
+      poly(c, [-6.5, -31 + bob, 0, -42 + bob, 6.5, -31 + bob], '#c93a3a'); poly(c, [0, -42 + bob, -9, -37 + bob, -3, -35 + bob], '#c93a3a'); // hat
+      rr(c, -7.5, -33 + bob, 15, 4, 2, '#f4f1ea'); circle(c, -9.5, -36.5 + bob, 2.8, '#f4f1ea');
+      c.restore();
+      if (swing > 0) { c.strokeStyle = 'rgba(255,255,255,' + Math.min(1, swing * 6) + ')'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.arc(0, -8, 44, ang - 1, ang + 1); c.stroke(); }
+      else { // candy cane
+        c.save(); c.scale(face, 1); c.translate(11, -15 + bob); c.rotate(0.35); c.lineCap = 'round';
+        const cane = () => { c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -17); c.arc(4, -17, 4, Math.PI, 0); c.stroke(); };
+        c.lineWidth = 3.4; c.strokeStyle = '#f4f1ea'; cane(); c.lineWidth = 3.4; c.strokeStyle = '#d6332e'; c.setLineDash([3, 4]); cane(); c.setLineDash([]);
+        c.restore();
+      }
+      c.restore(); return;
+    }
     rr(c, -12 + leg, 2, 5, 12, 2, '#6b4a2e'); rr(c, 8 - leg, 2, 5, 12, 2, '#6b4a2e');
     ell(c, 0, -2 + bob * 0.3, 18, 10, '#8a5a34'); rr(c, -12, -9 + bob * 0.3, 20, 9, 3, '#3b5fa8');
     poly(c, [12, -6 + bob * 0.3, 22, -16 + bob, 27, -12 + bob, 26, -5 + bob, 16, 0], '#8a5a34'); poly(c, [20, -15 + bob, 22, -21 + bob, 24, -15 + bob], '#6b4a2e');
@@ -320,7 +351,7 @@
       c.globalAlpha = 0.5; c.font = '700 14px system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff';
       c.fillText('Hero returns in ' + Math.ceil(h.down), h.homeX, h.homeY - 4); c.globalAlpha = 1; return;
     }
-    TD.drawHero(c, h.x, h.y, h.face, G.time, h.moving, h.swing, h.angle);
+    TD.drawHero(c, h.x, h.y, h.face, G.time, h.moving, h.swing, h.angle, G.map.theme === 'xmas');
     const max = TD.heroMaxHp();
     if (h.hp < max) { rr(c, h.x - 19, h.y - 50, 38, 6, 3, 'rgba(0,0,0,0.6)'); rr(c, h.x - 18, h.y - 49, 36 * Math.max(0, h.hp / max), 4, 2, '#6ed36e'); }
   }
