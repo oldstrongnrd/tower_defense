@@ -40,10 +40,14 @@ mini-bosses — and a boss on the last night of each realm: the Giant Robot,
 Mountain Dragon, Dungeon Lich and Spider Queen.
 
 ### Realms
-Greenfield (1 road) → Mountain Pass (2 roads) → Dark Dungeon (2 roads, keep in
-the middle) → Castle Siege (3 roads). Clear all four to unlock **Winterfest**, a
-snowy Christmas bonus realm where Krampus freezes your towers. Pick one of three random boons before
-each realm. Stars and unlocks are saved in your browser.
+Greenfield (2 roads) → Mountain Pass (3) → Dark Dungeon (4) → Castle Siege (5).
+The keep sits near the middle and enemies close in from the west, east, north
+and south. Each realm starts with one road; more open as the nights go on, with
+a warning and a war chest of gold at dawn. Flying enemies ignore the roads and
+follow their own flight lines (shown in purple during the day). Pick one of
+three random boons before each realm. Stars and unlocks are saved in your
+browser. Clear all four to unlock **Winterfest**, a snowy Christmas bonus realm
+where Krampus freezes your towers.
 
 ## Controls
 
