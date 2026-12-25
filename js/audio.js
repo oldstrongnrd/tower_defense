@@ -65,6 +65,7 @@
     boss: () => { tone(80, 1.2, 'sawtooth', 0.2, 0.7); noise(0.8, 0.2, 300); },
     rally: () => { tone(392, 0.15, 'square', 0.1); tone(523, 0.15, 'square', 0.1, 1, 0.12); tone(659, 0.3, 'square', 0.1, 1, 0.24); },
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, 'triangle', 0.14, 1, i * 0.16)),
+    finale: () => [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, 'triangle', 0.12, 1, i * 0.18)),
     lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.45, 'sawtooth', 0.1, 1, i * 0.2)),
   };
 
