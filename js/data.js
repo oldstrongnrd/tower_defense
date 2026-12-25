@@ -120,8 +120,27 @@
         ] },
       ],
     },
+    // The workshop does not shoot. It builds small turrets on open ground inside its range (shown as
+    // its range ring); the t* stats are the turrets'. Turrets are rebuilt if a tower is placed on them.
+    builder: {
+      name: 'Builder', cost: 150, key: '7',
+      desc: 'Builds support turrets on open ground around it. Turrets hit flyers.',
+      base: { dmg: 0, range: 105, turrets: 2, buildT: 8, tDmg: 6, tRange: 115, tRate: 0.55, tAp: 0, tSplash: 0, air: true },
+      paths: [
+        { name: 'Foreman', ups: [
+          { name: 'Extra Hands', cost: 110, desc: 'Builds a 3rd turret', fn: s => { s.turrets = 3; } },
+          { name: 'Bigger Site', cost: 230, desc: '4 turrets, +35 build range', fn: s => { s.turrets = 4; s.range += 35; } },
+          { name: 'Grand Works', cost: 560, desc: '6 turrets, built twice as fast', fn: s => { s.turrets = 6; s.buildT *= 0.5; } },
+        ] },
+        { name: 'Engineer', ups: [
+          { name: 'Sharp Bolts', cost: 100, desc: 'Turrets: +5 damage, +20 range', fn: s => { s.tDmg += 5; s.tRange += 20; } },
+          { name: 'Repeaters', cost: 210, desc: 'Turrets fire 40% faster and pierce armour', fn: s => { s.tRate *= 0.6; s.tAp = 0.6; } },
+          { name: 'Siege Turrets', cost: 580, desc: 'Turrets fire explosive bolts that hit groups', fn: s => { s.tSplash = 42; s.tDmg += 14; } },
+        ] },
+      ],
+    },
   };
-  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm'];
+  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm', 'builder'];
 
   // The castle is upgraded like a tower (both paths can be maxed).
   TD.CASTLE = {

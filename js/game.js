@@ -179,6 +179,9 @@
     G.gold -= cost;
     const t = { type, def: TD.TOWERS[type], x, y, tiers: [0, 0], cd: 0.2, mode: 'first', angle: -Math.PI / 2, dealt: 0, kills: 0, spent: cost, recoil: 0, born: G.time };
     calcStats(t);
+    // a tower placed on a support turret replaces it; its workshop builds another elsewhere
+    for (const b of G.towers) if (b.turrets) b.turrets = b.turrets.filter(u => Math.hypot(u.x - x, u.y - y) >= 38);
+    if (type === 'builder') t.turrets = [];
     G.towers.push(t);
     fx({ kind: 'ring', x, y, r: 40, life: 0.35, color: '#fff' });
     TD.sfx('build'); G.uiDirty = true;
@@ -419,9 +422,54 @@
     return n < list.length ? list.slice(0, n) : list;
   }
 
+  // Where a workshop puts its next turret: open ground inside its range, as close to a road as it can get.
+  function turretSpot(t) {
+    let best = null;
+    for (let r = 50; r <= t.stats.range; r += 14) for (let a = 0; a < 6.28; a += 0.35) {
+      const x = t.x + Math.cos(a) * r, y = t.y + Math.sin(a) * r * 0.85;
+      if (x < 24 || x > W - 24 || y < 72 || y > H - 110 || Math.hypot(x - G.castle.x, y - G.castle.y) < 80) continue;
+      if (G.towers.some(o => Math.hypot(o.x - x, o.y - y) < 40 || (o.turrets || []).some(u => Math.hypot(u.x - x, u.y - y) < 30) || (o.site && Math.hypot(o.site.x - x, o.site.y - y) < 30))) continue;
+      let d = 1e9;
+      for (const p of G.roads) for (let i = 0; i < p.pts.length; i += 2) d = Math.min(d, Math.hypot(p.pts[i].x - x, p.pts[i].y - y));
+      if (d < 30) continue;
+      if (!best || d < best.d) best = { x, y, d };
+    }
+    return best;
+  }
+  function updBuilder(t, dt) {
+    const s = t.stats;
+    if (t.frozenT > 0) { t.frozenT -= dt; return; }
+    if (t.turrets.length > s.turrets) t.turrets.length = s.turrets;
+    if (t.turrets.length < s.turrets) {
+      if (!t.site) { const p = turretSpot(t); if (p) t.site = { x: p.x, y: p.y, t: 0 }; }
+      if (t.site) {
+        t.site.t += dt; t.recoil = 1;
+        if (t.site.t >= s.buildT) {
+          t.turrets.push({ x: t.site.x, y: t.site.y, cd: 0.3, angle: -Math.PI / 2, born: G.time });
+          fx({ kind: 'ring', x: t.site.x, y: t.site.y, r: 26, life: 0.35, color: '#ffd95a' }); TD.sfx('build');
+          t.site = null; G.uiDirty = true;
+        }
+      }
+    }
+    const h = G.hero;
+    t.buffed = h.down <= 0 && Math.hypot(t.x - h.x, t.y - h.y) < G.castle.stats.aura;
+    const ts = t.tstats || (t.tstats = {});
+    Object.assign(ts, { dmg: s.tDmg * (t.buffed ? 1 + G.castle.stats.auraBuff : 1), range: s.tRange, rate: s.tRate, ap: s.tAp, splash: s.tSplash, type: s.tSplash ? 'explosive' : 'phys', air: true, pierce: 1 });
+    for (const u of t.turrets) {
+      u.cd -= dt * (t.buffed && h.rallyT > 0 ? 1.5 : 1);
+      if (u.cd > 0) continue;
+      u.mode = t.mode;
+      const e = pickTargets(u, ts, 1)[0];
+      if (!e) continue;
+      u.cd = ts.rate; u.angle = Math.atan2(e.y - u.y, e.x - u.x); u.kick = 1;
+      G.projs.push({ kind: ts.splash ? 'shell' : 'arrow', x: u.x, y: u.y - 12, tgt: e, tx: e.x, ty: e.y, speed: 600, src: t, dmg: ts.dmg, s: ts, left: 1, rot: 0 });
+    }
+  }
+
   function updTower(t, dt) {
     const s = t.stats;
     if (t.recoil > 0) t.recoil -= dt * 5;
+    if (t.type === 'builder') return updBuilder(t, dt);
     if (t.def.econ || !s.dmg) return;
     if (t.frozenT > 0) { t.frozenT -= dt; return; }
     const h = G.hero;

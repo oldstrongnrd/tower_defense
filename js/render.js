@@ -120,6 +120,30 @@
 
   // ---------------------------------------------------------------- towers
   // Draws a tower centred on its footprint (x, y). Used on the map and for UI icons.
+  // Support turrets and the building site of a Builder.
+  function drawTurrets(c, t) {
+    const siege = t.stats.tSplash > 0, fast = t.tiers[1] >= 2;
+    for (const u of t.turrets) {
+      if (u.kick > 0) u.kick -= 0.12;
+      const pop = Math.min(1, (G.time - u.born) * 6);
+      c.save(); c.translate(u.x, u.y); c.scale(pop * 1.25, pop * 1.25);
+      shadow(c, 1, 4, 11, 5);
+      poly(c, [-9, 4, 0, -8, 9, 4, 6, 4, 0, -4, -6, 4], '#5c3d24'); rr(c, -2, -10, 4, 12, 1, '#7a5330');
+      c.translate(0, -11); c.rotate(u.angle);
+      rr(c, -7 - Math.max(0, u.kick || 0) * 3, -3, 16, 6, 2, siege ? '#4c8f96' : fast ? '#6d7380' : '#8a6038');
+      rr(c, 7 - Math.max(0, u.kick || 0) * 3, -1.5, 6, 3, 1, siege ? '#8fe3ea' : '#d7dbe2');
+      if (!siege) { c.strokeStyle = '#3b2a18'; c.lineWidth = 1.5; c.beginPath(); c.arc(2, 0, 7, -1.1, 1.1); c.stroke(); }
+      c.restore();
+      if (t.frozenT > 0) { c.globalAlpha = 0.6; rr(c, u.x - 10, u.y - 22, 20, 28, 5, '#bfe6ff'); c.globalAlpha = 1; }
+    }
+    if (t.site) {
+      const f = Math.min(1, t.site.t / t.stats.buildT), x = t.site.x, y = t.site.y;
+      c.strokeStyle = 'rgba(92,61,36,0.9)'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x - 9, y + 4); c.lineTo(x - 9, y - 14); c.lineTo(x + 9, y - 14); c.lineTo(x + 9, y + 4); c.moveTo(x - 9, y - 5); c.lineTo(x + 9, y - 5); c.stroke();
+      rr(c, x - 12, y + 7, 24, 4, 2, 'rgba(0,0,0,0.45)'); rr(c, x - 12, y + 7, 24 * f, 4, 2, '#ffd95a');
+    }
+  }
+
   TD.drawTower = function (c, type, x, y, ang, tiers, time, recoil) {
     tiers = tiers || [0, 0]; ang = ang == null ? -0.6 : ang; recoil = Math.max(0, recoil || 0);
     const A = tiers[0], B = tiers[1], lvl = A + B;
@@ -165,6 +189,14 @@
       rr(c, -22, -2.5, 34, 5, 2, '#946a40'); circle(c, -22, 0, 7, '#5c3d24');
       circle(c, -22, -2, 5, A >= 1 ? '#ff8a3c' : '#9a9a92'); rr(c, 8, -5, 8, 10, 2, '#4a3220'); c.restore();
       if (B >= 1) rr(c, -4, -30, 8, 6, 2, '#b89055');
+    } else if (type === 'builder') {
+      // workshop hut with a crane; the crane arm bobs while it is building
+      rr(c, -22, -20, 40, 28, 4, '#a8794a'); rr(c, -22, -20, 40, 6, 3, '#8a6038');
+      poly(c, [-26, -18, -2, -38, 22, -18], B >= 2 ? '#4f6f9d' : '#6b4a8f'); poly(c, [-26, -18, -2, -38, -6, -18], B >= 2 ? '#456189' : '#5c3f7c');
+      rr(c, -8, -8, 12, 16, 2, '#4a3220'); rr(c, 8, -10, 7, 7, 1, '#ffe9a8');
+      c.save(); c.translate(17, -22); c.rotate(-0.5 + Math.sin((time || 0) * 6) * 0.12 * recoil);
+      rr(c, -2, -22, 4, 24, 1, '#5a5f6b'); rr(c, -2, -24, 20, 4, 1, '#6d7380'); rr(c, 15, -22, 1.5, 10, 0, '#333'); rr(c, 12, -13, 7, 5, 1, '#c9a24a'); c.restore();
+      if (A >= 1) { c.save(); c.translate(-14, -30); c.rotate((time || 0) * (recoil > 0 ? 3 : 0.6)); for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); rr(c, -1.5, -8, 3, 6, 1, '#d7dbe2'); } circle(c, 0, 0, 5, '#b9bec6'); circle(c, 0, 0, 2, '#5a5f6b'); c.restore(); }
     } else if (type === 'farm') {
       shadow(c, 0, 8, 28, 12);
       rr(c, -26, -8, 52, 24, 5, '#b98f3e');
@@ -501,6 +533,7 @@
         if (t === sel) { c.strokeStyle = '#ffd95a'; c.lineWidth = 3; c.beginPath(); c.ellipse(t.x, t.y + 6, 30, 14, 0, 0, TAU); c.stroke(); }
         if (pop < 1) { c.save(); c.translate(t.x, t.y); c.scale(1, pop); c.translate(-t.x, -t.y); }
         TD.drawTower(c, t.type, t.x, t.y, t.angle, t.tiers, G.time, t.recoil);
+        if (t.turrets) drawTurrets(c, t);
         if (pop < 1) c.restore();
         if (t.frozenT > 0) { c.globalAlpha = 0.6; rr(c, t.x - 24, t.y - 58, 48, 70, 10, '#bfe6ff'); c.globalAlpha = 0.9; poly(c, [t.x - 14, t.y - 50, t.x - 8, t.y - 30, t.x - 18, t.y - 34], '#fff'); c.globalAlpha = 1; }
         if (t.buffed) { poly(c, [t.x - 5, t.y - 62, t.x, t.y - 70, t.x + 5, t.y - 62], G.hero.rallyT > 0 ? '#ffd95a' : 'rgba(255,255,255,0.8)'); }
