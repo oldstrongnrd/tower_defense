@@ -65,23 +65,32 @@ async function verifyGoogleToken(token, clientId) {
 
 // Keeps only the fields the game uses, so nothing else can be stored.
 function cleanSave(input) {
-  const out = { stars: {}, mute: false, seenHelp: false };
+  const out = { stars: {}, best: {}, mute: false, seenHelp: false };
   if (!input || typeof input !== 'object') return out;
   const stars = input.stars && typeof input.stars === 'object' ? input.stars : {};
   for (const k of Object.keys(stars).slice(0, 50)) {
     const v = Math.floor(Number(stars[k]));
     if (/^\d{1,3}$/.test(k) && v >= 1 && v <= 3) out.stars[k] = v;
   }
+  // best: highest night reached in endless realms
+  const best = input.best && typeof input.best === 'object' ? input.best : {};
+  for (const k of Object.keys(best).slice(0, 50)) {
+    const v = Math.floor(Number(best[k]));
+    if (/^\d{1,3}$/.test(k) && v >= 1 && v <= 9999) out.best[k] = v;
+  }
   out.mute = input.mute === true;
   out.seenHelp = input.seenHelp === true;
   return out;
 }
 
-// Stars never go down: each realm keeps the best result from either side.
+// Stars and high scores never go down: each realm keeps the best result from either side.
 function mergeSaves(stored, incoming, settingsFrom) {
   const a = cleanSave(stored), b = cleanSave(incoming), out = cleanSave(null);
   for (const k of new Set([...Object.keys(a.stars), ...Object.keys(b.stars)])) {
     out.stars[k] = Math.max(a.stars[k] || 0, b.stars[k] || 0);
+  }
+  for (const k of new Set([...Object.keys(a.best), ...Object.keys(b.best)])) {
+    out.best[k] = Math.max(a.best[k] || 0, b.best[k] || 0);
   }
   out.seenHelp = a.seenHelp || b.seenHelp;
   out.mute = (settingsFrom === 'stored' && stored ? a : b).mute;

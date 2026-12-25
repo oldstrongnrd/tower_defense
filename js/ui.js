@@ -100,7 +100,7 @@
     if (set('gold', Math.floor(G.gold))) { /* affordability refreshed below */ }
     if (set('lives', Math.max(0, G.lives))) { const s = $('lives').parentNode; s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
     const night = G.phase === 'night';
-    set('night', (night ? 'Night ' : 'Day ') + (G.night + 1) + ' / ' + G.map.nights);
+    set('night', (night ? 'Night ' : 'Day ') + (G.night + 1) + (G.map.endless ? '' : ' / ' + G.map.nights));
     $('phase').classList.toggle('night', night);
     $('phaseIc').className = 'ic ' + (night ? 'moon' : 'sun');
     TD.BUILD_ORDER.forEach(type => {
@@ -235,7 +235,8 @@
       b.appendChild(mapThumb(m));
       b.appendChild(el('b', '', m.name));
       b.appendChild(el('small', '', locked ? 'Clear ' + TD.MAPS[i - 1].name + ' to unlock.' : m.desc));
-      b.appendChild(el('div', 'row', '<span>' + m.nights + ' nights · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + stars(TD.save.stars[m.id] || 0)));
+      const best = (TD.save.best || {})[m.id] || 0;
+      b.appendChild(el('div', 'row', '<span>' + (m.endless ? 'Endless' : m.nights + ' nights') + ' · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + (m.endless ? '<span class="best">' + (best ? 'Best: ' + best + (best === 1 ? ' night' : ' nights') : 'No record yet') + '</span>' : stars(TD.save.stars[m.id] || 0))));
       if (!locked) b.onclick = () => { TD.sfx('click'); showPerks(i); };
       maps.appendChild(b);
     });
@@ -270,9 +271,13 @@
 
   function showEnd() {
     const won = G.phase === 'won', s = el('div', 'sheet card-sheet');
-    s.appendChild(el('h2', won ? 'win' : 'lose', won ? 'The realm is safe' : 'The keep has fallen'));
+    const nights = n => n + (n === 1 ? ' night' : ' nights');
+    s.appendChild(el('h2', won || G.newBest ? 'win' : 'lose', won ? 'The realm is safe' : G.map.endless && G.newBest ? 'New best!' : 'The keep has fallen'));
     if (won) s.appendChild(el('div', 'bigstars', stars(G.stars)));
-    s.appendChild(el('p', '', (won ? G.map.name + ' held for ' + G.map.nights + ' nights' : 'You held ' + G.map.name + ' for ' + G.night + ' of ' + G.map.nights + ' nights') + ' · ' + G.kills + ' enemies defeated'));
+    if (G.map.endless) {
+      s.appendChild(el('div', 'score', '<b>' + G.night + '</b><span>' + (G.night === 1 ? 'night' : 'nights') + ' survived</span>'));
+      s.appendChild(el('p', '', (G.newBest ? (G.prevBest ? 'Previous best: ' + nights(G.prevBest) : 'Your first record on ' + G.map.name) : 'Your best: ' + nights(G.prevBest)) + ' · ' + G.kills + ' enemies defeated'));
+    } else s.appendChild(el('p', '', (won ? G.map.name + ' held for ' + G.map.nights + ' nights' : 'You held ' + G.map.name + ' for ' + G.night + ' of ' + G.map.nights + ' nights') + ' · ' + G.kills + ' enemies defeated'));
     const links = el('div', 'links');
     const next = TD.MAPS[G.mapIdx + 1];
     if (won && next) { const b = el('button', 'btn primary', 'Next realm: ' + next.name); b.onclick = () => showPerks(G.mapIdx + 1); links.appendChild(b); }
@@ -291,7 +296,7 @@
     left.innerHTML =
       '<h4>The loop</h4><ul><li><b>Day:</b> spend gold on towers and upgrades. Banners at each road show what is coming.</li>' +
       '<li><b>Night:</b> enemies march on your keep. Survive every night to win the realm.</li>' +
-      '<li><b>Watch every side:</b> the attack takes a different road each night, marked in red by day, and more roads at once as the nights go on. Flyers ignore roads and follow the purple flight lines.</li>' +
+      '<li><b>Watch every side:</b> tonight\'s roads are marked in red by day. Most realms open one more road halfway through. Flyers ignore roads and follow the purple flight lines.</li>' +
       '<li><b>Dawn:</b> collect a bounty plus income from every farm.</li></ul>' +
       '<h4>Your hero</h4><ul><li>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the ground.</li>' +
       '<li>The hero fights anything nearby, reveals cloaked enemies and buffs towers inside the aura.</li>' +

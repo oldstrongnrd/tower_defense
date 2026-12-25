@@ -164,9 +164,9 @@
   };
 
   // ------------------------------------------------------------------ maps
-  // paths: ground roads. Which ones are attacked changes every night (see TD.activeRoads):
-  // early nights use one road at a time, in the order listed, and more are used at once as the
-  // realm goes on, until the final night uses them all. List them so neighbours come from different sides.
+  // paths: ground roads, in the order they open (see TD.roadOpens). A realm starts with all but its
+  // last road, which opens halfway through. An endless realm starts with one road and opens another
+  // every 5 nights; it has no final night, and the best night reached is kept as a high score.
   // air: flight lines that flying enemies take instead of the roads.
   TD.MAPS = [
     {
@@ -181,35 +181,31 @@
       air: [],
     },
     {
-      id: 1, name: 'Greenfield', desc: 'Quiet farmland with four roads in. They try a new one every night.', theme: 'meadow',
-      nights: 10, gold: 360, income: 90, pace: 0.9, lives: 20, budget: 7, hp: 1.2, boss: 'robot', minis: [6],
+      id: 1, name: 'Greenfield', desc: 'Quiet farmland, until a second road opens behind you.', theme: 'meadow',
+      nights: 10, gold: 300, income: 70, pace: 0.9, lives: 20, budget: 10, hp: 1.2, boss: 'robot', minis: [6],
       unlock: [['goblin', 1], ['scout', 3], ['orc', 4], ['wyvern', 6], ['ogre', 8]],
       castle: { x: 800, y: 380 },
       paths: [
         [[-40, 190], [230, 185], [350, 300], [250, 440], [400, 570], [620, 540], [700, 430], [735, 388]],
         [[1320, 150], [1100, 165], [1000, 300], [1095, 470], [950, 550], [850, 445]],
-        [[1180, 760], [1170, 650], [1040, 620], [900, 650], [780, 600], [840, 500], [815, 440]],
-        [[420, -40], [430, 90], [580, 120], [690, 200], [600, 290], [735, 350]],
       ],
       air: [[[-60, 660], [330, 620], [600, 380], [740, 372]], [[1340, 640], [1180, 330], [1000, 180], [850, 335]]],
     },
     {
-      id: 2, name: 'Mountain Pass', desc: 'Five trails over the mountain. Each night the attack shifts.', theme: 'mountain',
-      nights: 12, gold: 420, income: 110, pace: 0.8, lives: 20, budget: 5.2, hp: 1.4, boss: 'dragon', minis: [5, 9],
+      id: 2, name: 'Mountain Pass', desc: 'Two mountain trails, then a third over the summit.', theme: 'mountain',
+      nights: 12, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 6.4, hp: 1.4, boss: 'dragon', minis: [5, 9],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 4], ['shaman', 6], ['ogre', 7], ['wraith', 8]],
       castle: { x: 640, y: 400 },
       paths: [
         [[-40, 150], [240, 160], [380, 280], [320, 430], [470, 510], [570, 415]],
         [[1320, 560], [1060, 560], [940, 430], [1000, 280], [850, 200], [730, 290], [700, 365]],
         [[640, -40], [650, 60], [520, 110], [450, 200], [560, 250], [545, 320], [578, 372]],
-        [[900, 760], [880, 650], [740, 630], [600, 640], [540, 560], [650, 540], [648, 465]],
-        [[-40, 620], [160, 600], [230, 500], [320, 430], [470, 510], [570, 415]],
       ],
       air: [[[1340, 60], [1100, 330], [880, 520], [700, 420]], [[-60, 680], [200, 560], [420, 300], [590, 392]]],
     },
     {
-      id: 3, name: 'Dark Dungeon', desc: 'The keep sits at the heart of the maze. Six ways in.', theme: 'dungeon',
-      nights: 12, gold: 550, income: 140, pace: 0.8, lives: 20, budget: 6.2, hp: 1.3, boss: 'lich', minis: [4, 8],
+      id: 3, name: 'Dark Dungeon', desc: 'The keep sits at the heart of the maze. Four ways in.', theme: 'dungeon',
+      nights: 12, gold: 480, income: 110, pace: 0.85, lives: 20, budget: 8.2, hp: 1.3, boss: 'lich', minis: [4, 8],
       unlock: [['goblin', 1], ['orc', 2], ['scout', 4], ['wraith', 5], ['wyvern', 6], ['shaman', 7], ['ogre', 8]],
       castle: { x: 640, y: 350 },
       paths: [
@@ -217,14 +213,12 @@
         [[1320, 580], [1040, 580], [1020, 300], [850, 140], [640, 150], [640, 290]],
         [[330, -40], [340, 90], [480, 110], [430, 230], [520, 250], [575, 345]],
         [[960, 760], [950, 640], [800, 620], [880, 500], [760, 470], [705, 362]],
-        [[1320, 110], [1150, 120], [1020, 300], [850, 140], [640, 150], [640, 290]],
-        [[-40, 600], [130, 590], [260, 400], [430, 570], [640, 560], [640, 410]],
       ],
       air: [[[-60, 640], [200, 300], [420, 200], [590, 340]], [[1340, 80], [1100, 420], [860, 500], [690, 360]]],
     },
     {
-      id: 4, name: 'Castle Siege', desc: 'They come from every side. One last stand.', theme: 'siege',
-      nights: 15, gold: 620, income: 170, pace: 0.72, lives: 20, budget: 5.6, hp: 1.4, boss: 'queen', minis: [5, 9, 12],
+      id: 4, name: 'Castle Siege', desc: 'Four roads from the first night, then a fifth. One last stand.', theme: 'siege',
+      nights: 15, gold: 560, income: 140, pace: 0.75, lives: 20, budget: 7.5, hp: 1.4, boss: 'queen', minis: [5, 9, 12],
       unlock: [['goblin', 1], ['scout', 1], ['orc', 2], ['wyvern', 3], ['wraith', 4], ['shaman', 5], ['ogre', 6], ['spiderling', 8]],
       castle: { x: 640, y: 370 },
       paths: [
@@ -233,15 +227,13 @@
         [[650, -40], [660, 100], [790, 150], [860, 250], [760, 290], [710, 330]],
         [[700, 760], [690, 650], [560, 620], [460, 545], [540, 455], [605, 428]],
         [[100, -40], [120, 120], [300, 150], [430, 190], [570, 335]],
-        [[1180, 760], [1160, 620], [1010, 600], [890, 520], [770, 480], [695, 415]],
-        [[-40, 640], [150, 620], [280, 500], [400, 480], [540, 455], [605, 428]],
       ],
       air: [[[1340, 40], [1050, 200], [900, 450], [700, 390]], [[-60, 700], [220, 540], [380, 280], [590, 360]], [[1340, 700], [1000, 620], [760, 520], [680, 410]]],
     },
     {
-      id: 5, name: 'Winterfest', desc: 'A festive bonus realm. Krampus is coming to town.', theme: 'xmas', bonus: true,
-      nights: 12, gold: 580, income: 160, pace: 0.8, lives: 20, budget: 4.2, hp: 1.35, boss: 'krampus', minis: [4, 8],
-      unlock: [['goblin', 1], ['scout', 1], ['orc', 2], ['wyvern', 3], ['wraith', 4], ['shaman', 5], ['ogre', 6], ['spiderling', 9]],
+      id: 5, name: 'Winterfest', desc: 'Endless. A new road every 5 nights. How long can you hold?', theme: 'xmas', bonus: true, endless: true,
+      nights: Infinity, gold: 320, income: 80, pace: 0.85, lives: 20, budget: 6, hp: 1.35, boss: 'krampus', minis: [4, 8],
+      unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 6], ['wraith', 8], ['shaman', 10], ['ogre', 12], ['spiderling', 14]],
       castle: { x: 1050, y: 360 },
       paths: [
         [[-40, 130], [290, 135], [420, 260], [300, 420], [470, 560], [750, 545], [840, 390], [965, 365]],
@@ -250,7 +242,7 @@
         [[860, -40], [870, 70], [1010, 90], [1130, 150], [1200, 260], [1105, 335]],
         [[200, 760], [210, 640], [300, 420], [470, 560], [750, 545], [840, 390], [965, 365]],
       ],
-      air: [[[-60, 660], [400, 640], [760, 480], [990, 385]], [[1340, 690], [1200, 560], [1180, 250], [1100, 335]]],
+      air: [[[-60, 660], [400, 640], [760, 480], [990, 385]]],
     },
   ];
 
@@ -270,32 +262,32 @@
 
   // ----------------------------------------------------------------- waves
   // Returns { groups:[{type,count,gap,delay,path}], hpMul, boss }
-  // Roads attacked on night n. One road at a time early on, a different one each night;
-  // the number used at once grows steadily until the final night uses every road.
-  TD.activeRoads = function (map, n) {
+  // First night road i is used.
+  TD.roadOpens = function (map, i) {
     const P = map.paths.length;
-    const count = Math.max(1, Math.min(P, 1 + Math.floor(((n - 1) * (P - 1)) / Math.max(1, map.nights - 1))));
-    const out = [];
-    for (let j = 0; j < count; j++) out.push((n - 1 + j) % P);
-    return out;
+    if (map.endless) return 1 + i * 5;
+    return P > 1 && i === P - 1 ? Math.floor(map.nights / 2) + 1 : 1;
   };
+  // Roads attacked on night n: every road that has opened.
+  TD.activeRoads = function (map, n) { return map.paths.map((_, i) => i).filter(i => TD.roadOpens(map, i) <= n); };
 
   TD.genWave = function (map, n) {
     const rnd = TD.rng(map.id * 977 + n * 131);
     const P = map.paths.length;
     const groups = [];
-    const hpMul = map.hp * (1 + 0.1 * (n - 1) + 0.004 * (n - 1) * (n - 1));
-    let budget = map.budget * (1 + 0.55 * (n - 1) + 0.06 * (n - 1) * (n - 1));
+    // Endless realms keep growing: past night 20 the crowd grows slowly and enemies get tougher instead.
+    const late = Math.max(0, n - 20), nb = Math.min(n, 20);
+    const hpMul = map.hp * (1 + 0.1 * (n - 1) + 0.004 * (n - 1) * (n - 1)) * Math.pow(1.05, late);
+    let budget = map.budget * (1 + 0.55 * (nb - 1) + 0.06 * (nb - 1) * (nb - 1)) * (1 + 0.03 * late);
     const open = TD.activeRoads(map, n);
-    // roads never attacked before tonight
-    const seen = new Set(); for (let k = 1; k < n; k++) TD.activeRoads(map, k).forEach(i => seen.add(i));
-    const fresh = open.filter(i => !seen.has(i));
+    const fresh = n > 1 ? open.filter(i => TD.roadOpens(map, i) === n) : []; // roads opening tonight
+    if (fresh.length) budget *= 0.85;
     const airN = (map.air || []).length;
     const lane = () => open[Math.floor(rnd() * open.length)];
     const laneFor = type => (TD.ENEMIES[type].flying && airN ? P + Math.floor(rnd() * airN) : lane());
     let boss = null;
-    if (n === map.nights) boss = map.boss;
-    else if (map.minis.includes(n)) boss = 'demon';
+    if (map.endless ? n % 10 === 0 : n === map.nights) boss = map.boss;
+    else if (map.endless ? n % 5 === 0 : map.minis.includes(n)) boss = 'demon';
     if (boss) {
       groups.push({ type: boss, count: 1, gap: 1, delay: 7, path: boss === 'demon' ? lane() : TD.ENEMIES[boss].flying && airN ? P : 0 });
       budget *= boss === 'demon' ? 0.65 : 0.7;
@@ -335,6 +327,10 @@
         if (big && big.count >= 2) { const half = Math.floor(big.count / 2); big.count -= half; g = Object.assign({}, big, { count: half, delay: big.delay + 2 }); groups.push(g); ground.push(g); }
       }
       if (g) g.path = r;
+      else { // nothing to move: send a small scouting party
+        const type = (avail.find(u => !TD.ENEMIES[u[0]].flying) || avail[0])[0];
+        g = { type, count: 2, gap: TD.ENEMIES[type].gap, delay: 2, path: r }; groups.push(g); ground.push(g);
+      }
     });
     return { groups, hpMul, boss, roads: open, fresh };
   };

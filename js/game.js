@@ -6,7 +6,7 @@
   TD.keys = {};
 
   // ------------------------------------------------------------ save data
-  TD.save = { stars: {}, mute: false, seenHelp: false };
+  TD.save = { stars: {}, best: {}, mute: false, seenHelp: false };
   try { Object.assign(TD.save, JSON.parse(localStorage.getItem('nightwatch') || '{}')); } catch (e) { /* ignore */ }
   TD.persist = function () { try { localStorage.setItem('nightwatch', JSON.stringify(TD.save)); } catch (e) { /* ignore */ } };
   TD.muted = !!TD.save.mute;
@@ -78,7 +78,7 @@
     const map = TD.MAPS[idx];
     Object.assign(G, {
       mapIdx: idx, map, perk: perk || null,
-      paths: map.paths.concat(map.air || []).map((w, i) => Object.assign(buildPath(w.map(p => ({ x: p[0], y: p[1] }))), { air: i >= map.paths.length })),
+      paths: map.paths.concat(map.air || []).map((w, i) => Object.assign(buildPath(w.map(p => ({ x: p[0], y: p[1] }))), { air: i >= map.paths.length, opens: i >= map.paths.length ? 1 : TD.roadOpens(map, i) })),
       phase: 'day', night: 0, gold: map.gold + (perk === 'treasury' ? 120 : 0),
       towers: [], enemies: [], projs: [], fx: [], floaters: [], zones: [], queue: [],
       time: 0, nightT: 0, dark: 0, selected: null, placing: null, paused: false,
@@ -130,7 +130,8 @@
     G.gold += income; G.incomeLast = income;
     G.next = TD.genWave(G.map, G.night + 1);
     G.autoT = 2.5; G.uiDirty = true;
-    setBanner('Dawn', 'Night ' + G.night + ' survived  ·  +' + income + ' gold  ·  ' + TD.threatText(G.next), false);
+    if (G.next.fresh.length) { G.gold += 100; setBanner('A new road has opened', 'Enemies will also come from the ' + TD.sideOf(G.paths[G.next.fresh[0]]) + ' tonight  ·  +' + (income + 100) + ' gold with war chest', true); }
+    else setBanner('Dawn', 'Night ' + G.night + ' survived  ·  +' + income + ' gold  ·  ' + TD.threatText(G.next), false);
     TD.sfx('dawn');
   }
 
@@ -144,6 +145,11 @@
   }
   function lose() {
     G.phase = 'lost'; G.lives = 0; TD.sfx('lose');
+    if (G.map.endless) { // high score: nights survived
+      const best = (TD.save.best = TD.save.best || {}), old = best[G.map.id] || 0;
+      G.prevBest = old; G.newBest = G.night > old;
+      if (G.newBest) { best[G.map.id] = G.night; TD.persist(); }
+    }
     if (TD.onEnd) TD.onEnd();
   }
 
