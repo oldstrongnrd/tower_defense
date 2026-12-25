@@ -193,7 +193,7 @@
     },
     {
       id: 2, name: 'Mountain Pass', desc: 'Two mountain trails, then a third over the summit.', theme: 'mountain',
-      nights: 12, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 6.4, hp: 1.4, boss: 'dragon', minis: [5, 9],
+      nights: 12, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 6.2, hp: 1.4, boss: 'dragon', minis: [5, 9],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 4], ['shaman', 6], ['ogre', 7], ['wraith', 8]],
       castle: { x: 640, y: 400 },
       paths: [
@@ -262,6 +262,23 @@
 
   // ----------------------------------------------------------------- waves
   // Returns { groups:[{type,count,gap,delay,path}], hpMul, boss }
+  // Difficulty settings. hp: enemy health; count: wave size; income: gold each dawn; lives: keep health.
+  // key offsets the high-score slot so each difficulty keeps its own record (Normal uses the realm id).
+  TD.DIFFS = {
+    easy: { name: 'Easy', desc: 'Weaker enemies, more gold, a sturdier keep.', hp: 0.75, count: 0.9, income: 1.2, lives: 1.5, key: 100 },
+    normal: { name: 'Normal', desc: 'The intended challenge.', hp: 1, count: 1, income: 1, lives: 1, key: 0 },
+    hard: { name: 'Hard', desc: 'Tougher enemies in bigger waves.', hp: 1.25, count: 1.12, income: 1, lives: 1, key: 200 },
+    extreme: { name: 'EXTREME', desc: 'Much tougher enemies, bigger waves, less gold, half the keep.', hp: 1.45, count: 1.2, income: 0.95, lives: 0.5, key: 300 },
+  };
+  TD.diff = () => TD.DIFFS[TD.save && TD.save.diff] || TD.DIFFS.normal;
+  TD.bestKey = map => map.id + TD.diff().key;
+  // Endless tuning. hardFrom/hardRate: enemies gain hardRate x health per night after hardFrom.
+  // raidHp: boss health multiplier on the first raid; raidGrow: growth per later raid.
+  // hpA/hpB and bA/bB: per-night growth of enemy health and of wave size.
+  TD.ENDLESS = { hardFrom: 25, hardRate: 1.22, raidHp: 2.3, raidGrow: 1.5, hpA: 0.07, hpB: 0.002, bA: 0.45, bB: 0.035 };
+  // Titles earned by nights survived in an endless realm.
+  TD.RANKS = [[0, 'Snow Scout'], [5, 'Hearth Guard'], [10, 'Winter Warden'], [20, 'Frostbreaker'], [30, "Krampus's Bane"], [40, 'Legend of Winterfest']];
+  TD.rankOf = n => TD.RANKS.filter(r => r[0] <= n).pop();
   // First night road i is used.
   TD.roadOpens = function (map, i) {
     const P = map.paths.length;
@@ -275,10 +292,11 @@
     const rnd = TD.rng(map.id * 977 + n * 131);
     const P = map.paths.length;
     const groups = [];
-    // Endless realms keep growing: past night 20 the crowd grows slowly and enemies get tougher instead.
-    const late = Math.max(0, n - 20), nb = Math.min(n, 20);
-    const hpMul = map.hp * (1 + 0.1 * (n - 1) + 0.004 * (n - 1) * (n - 1)) * Math.pow(1.05, late);
-    let budget = map.budget * (1 + 0.55 * (nb - 1) + 0.06 * (nb - 1) * (nb - 1)) * (1 + 0.03 * late);
+    // Endless realms: the crowd stops growing fast after night 20, and from night 25 enemies
+    // toughen every night, so holding on takes more and more planning.
+    const E = TD.ENDLESS, late = Math.max(0, n - E.hardFrom), nb = Math.min(n, 20), m = n - 1, D = TD.diff();
+    const hpMul = D.hp * (map.endless ? map.hp * (1 + E.hpA * m + E.hpB * m * m) * Math.pow(E.hardRate, late) : map.hp * (1 + 0.1 * m + 0.004 * m * m));
+    let budget = D.count * (map.endless ? map.budget * (1 + E.bA * (nb - 1) + E.bB * (nb - 1) * (nb - 1)) * (1 + 0.03 * Math.max(0, n - 20)) : map.budget * (1 + 0.55 * m + 0.06 * m * m));
     const open = TD.activeRoads(map, n);
     const fresh = n > 1 ? open.filter(i => TD.roadOpens(map, i) === n) : []; // roads opening tonight
     if (fresh.length) budget *= 0.85;
@@ -288,9 +306,19 @@
     let boss = null;
     if (map.endless ? n % 10 === 0 : n === map.nights) boss = map.boss;
     else if (map.endless ? n % 5 === 0 : map.minis.includes(n)) boss = 'demon';
+    let raid = 0;
     if (boss) {
-      groups.push({ type: boss, count: 1, gap: 1, delay: 7, path: boss === 'demon' ? lane() : TD.ENEMIES[boss].flying && airN ? P : 0 });
+      const bg = { type: boss, count: 1, gap: 1, delay: 7, path: boss === 'demon' ? lane() : TD.ENEMIES[boss].flying && airN ? P : 0 };
+      groups.push(bg);
       budget *= boss === 'demon' ? 0.65 : 0.7;
+      if (map.endless && boss === map.boss) {
+        // A raid: the boss returns a little stronger each time, with a bigger escort on his road.
+        raid = n / 10;
+        bg.hpMul = D.hp * map.hp * TD.ENDLESS.raidHp * Math.pow(TD.ENDLESS.raidGrow, raid - 1);
+        bg.delay = 12;
+        const esc = (type, count, delay) => { if (count > 0) groups.push({ type, count, gap: TD.ENEMIES[type].gap, delay, path: bg.path, escort: true }); };
+        esc('goblin', Math.round((6 + 6 * raid) * D.count), 1); esc('orc', Math.round((2 + 3 * raid) * D.count), 9); esc('shaman', raid - 1, 11); esc('ogre', 2 * (raid - 1), 14);
+      }
     }
     const avail = map.unlock.filter(u => u[1] <= n);
     const intro = avail.filter(u => u[1] === n).map(u => u[0]);
@@ -332,6 +360,6 @@
         g = { type, count: 2, gap: TD.ENEMIES[type].gap, delay: 2, path: r }; groups.push(g); ground.push(g);
       }
     });
-    return { groups, hpMul, boss, roads: open, fresh };
+    return { groups, hpMul, boss, roads: open, fresh, raid, escort: groups.filter(g => g.escort).reduce((a, g) => a + g.count, 0) };
   };
 })();

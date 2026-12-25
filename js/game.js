@@ -6,7 +6,7 @@
   TD.keys = {};
 
   // ------------------------------------------------------------ save data
-  TD.save = { stars: {}, best: {}, mute: false, seenHelp: false };
+  TD.save = { stars: {}, best: {}, mute: false, seenHelp: false, diff: 'normal' };
   try { Object.assign(TD.save, JSON.parse(localStorage.getItem('nightwatch') || '{}')); } catch (e) { /* ignore */ }
   TD.persist = function () { try { localStorage.setItem('nightwatch', JSON.stringify(TD.save)); } catch (e) { /* ignore */ } };
   TD.muted = !!TD.save.mute;
@@ -82,13 +82,14 @@
       phase: 'day', night: 0, gold: map.gold + (perk === 'treasury' ? 120 : 0),
       towers: [], enemies: [], projs: [], fx: [], floaters: [], zones: [], queue: [],
       time: 0, nightT: 0, dark: 0, selected: null, placing: null, paused: false,
-      kills: 0, shake: 0, banner: null, uiDirty: true, autoT: 0, stars: 0, incomeLast: 0,
+      kills: 0, raidsWon: 0, shake: 0, banner: null, uiDirty: true, autoT: 0, stars: 0, incomeLast: 0,
     });
     G.speed = G.speed || 1;
     G.roads = G.paths.filter(p => !p.air);
     G.castle = { castle: true, type: 'castle', def: TD.CASTLE, x: map.castle.x, y: map.castle.y, tiers: [0, 0], cd: 0, dealt: 0, kills: 0, spent: 0, mode: 'first', angle: 0 };
     calcStats(G.castle);
-    G.maxLives = map.lives + (perk === 'walls' ? 8 : 0);
+    G.diff = TD.diff();
+    G.maxLives = Math.round(map.lives * G.diff.lives) + (perk === 'walls' ? 8 : 0);
     G.lives = G.maxLives;
     const hx = Math.max(60, map.castle.x - 95), hy = map.castle.y + 10;
     G.hero = { hero: true, x: hx, y: hy, homeX: hx, homeY: hy, tx: null, ty: null, hp: 1, cd: 0, down: 0, face: 1, swing: 0, angle: 0, rallyT: 0, rallyCd: 0, hurtT: 0, dealt: 0, kills: 0, moving: false };
@@ -105,9 +106,10 @@
     if (G.phase !== 'day') return;
     const wave = G.next;
     G.phase = 'night'; G.nightT = 0; G.queue = []; G.hpMul = wave.hpMul; G.placing = G.placing; G.uiDirty = true;
-    wave.groups.forEach(g => { for (let i = 0; i < g.count; i++) G.queue.push({ t: g.delay + i * g.gap, type: g.type, path: g.path }); });
+    wave.groups.forEach(g => { for (let i = 0; i < g.count; i++) G.queue.push({ t: g.delay + i * g.gap, type: g.type, path: g.path, hpMul: g.hpMul }); });
     G.queue.sort((a, b) => a.t - b.t);
-    if (wave.boss && wave.boss !== 'demon') { setBanner(TD.ENEMIES[wave.boss].name, 'Boss approaching!', true); TD.sfx('boss'); }
+    if (wave.raid) { setBanner(TD.ENEMIES[wave.boss].name + ' raids the keep', (wave.raid > 1 ? 'Raid ' + wave.raid + '  ·  stronger than before, with ' : 'He brings ') + wave.escort + ' minions', true); TD.sfx('boss'); }
+    else if (wave.boss && wave.boss !== 'demon') { setBanner(TD.ENEMIES[wave.boss].name, 'Boss approaching!', true); TD.sfx('boss'); }
     else { setBanner('Night ' + (G.night + 1), wave.boss ? 'A Demon Lord leads the raid' : 'They are coming', !!wave.boss); TD.sfx('horn'); }
   };
 
@@ -119,7 +121,7 @@
     h.hp = heroMaxHp();
     if (G.night >= G.map.nights) return win();
     G.phase = 'day';
-    let income = G.map.income + 10 * G.night, interest = 0;
+    let income = Math.round((G.map.income + 10 * G.night) * G.diff.income), interest = 0;
     G.towers.forEach(t => {
       if (!t.def.econ) return;
       let g = t.stats.income;
@@ -144,11 +146,11 @@
     if (TD.onEnd) TD.onEnd();
   }
   function lose() {
-    G.phase = 'lost'; G.lives = 0; TD.sfx('lose');
+    G.phase = 'lost'; G.lives = 0; TD.sfx(G.map.endless ? 'finale' : 'lose');
     if (G.map.endless) { // high score: nights survived
-      const best = (TD.save.best = TD.save.best || {}), old = best[G.map.id] || 0;
+      const best = (TD.save.best = TD.save.best || {}), key = TD.bestKey(G.map), old = best[key] || 0;
       G.prevBest = old; G.newBest = G.night > old;
-      if (G.newBest) { best[G.map.id] = G.night; TD.persist(); }
+      if (G.newBest) { best[key] = G.night; TD.persist(); }
     }
     if (TD.onEnd) TD.onEnd();
   }
@@ -240,9 +242,9 @@
   function floater(x, y, text, color, big) { G.floaters.push({ x, y, text, color, t: 0, life: 1, big }); }
 
   // --------------------------------------------------------------- enemies
-  function spawn(type, pathIdx, d, off) {
+  function spawn(type, pathIdx, d, off, hpMul) {
     const def = TD.ENEMIES[type];
-    const hp = def.hp * (G.hpMul || 1);
+    const hp = def.hp * (hpMul || G.hpMul || 1);
     const e = {
       type, def, path: pathIdx, d: d || 0, off: off != null ? off : (Math.random() * 2 - 1) * (def.boss ? 0 : 11),
       hp, maxHp: hp, speed: def.speed * (G.map.pace || 1) * (0.94 + Math.random() * 0.12), r: def.r, armor: def.armor || 0, ward: def.ward || 0,
@@ -277,6 +279,7 @@
     e.alive = false;
     const gold = Math.max(1, Math.round(e.def.gold * (G.perk === 'bounty' ? 1.2 : 1)));
     G.gold += gold; G.kills++;
+    if (G.map.endless && e.type === G.map.boss) G.raidsWon++;
     if (src) src.kills++;
     if (e.def.gold >= 10) { floater(e.x, e.y - e.r - 6, '+' + gold, '#ffd95a'); }
     const col = TD.enemyColor ? TD.enemyColor(e.type) : '#fff';
@@ -570,7 +573,7 @@
     updHero(dt);
     if (G.phase === 'night') {
       G.nightT += dt;
-      while (G.queue.length && G.queue[0].t <= G.nightT) { const q = G.queue.shift(); spawn(q.type, q.path); }
+      while (G.queue.length && G.queue[0].t <= G.nightT) { const q = G.queue.shift(); spawn(q.type, q.path, 0, null, q.hpMul); }
     }
     for (let i = 0; i < G.enemies.length; i++) { const e = G.enemies[i]; if (e.alive) updEnemy(e, dt); if (G.phase === 'lost') return; }
     for (const t of G.towers) updTower(t, dt);

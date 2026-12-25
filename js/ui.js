@@ -227,6 +227,13 @@
     const s = el('div', 'sheet');
     s.appendChild(el('h1', 'title', 'NIGHT<span>WATCH</span>'));
     s.appendChild(el('div', 'tag', 'Build by day. Ride out and hold the line by night.'));
+    const dr = el('div', 'diffs'); dr.appendChild(el('span', 'diff-label', 'Difficulty'));
+    Object.keys(TD.DIFFS).forEach(k => {
+      const d = TD.DIFFS[k], b = el('button', 'diff ' + k + (TD.diff() === d ? ' on' : ''), d.name);
+      b.title = d.desc; b.onclick = () => { TD.save.diff = k; TD.persist(); TD.sfx('click'); showMenu(); };
+      dr.appendChild(b);
+    });
+    s.appendChild(dr); s.appendChild(el('div', 'diff-desc', TD.diff().desc));
     const maps = el('div', 'maps');
     TD.MAPS.forEach((m, i) => {
       // The bonus realm is always open. A realm you have already cleared stays open too, so saves from before the intro realm existed keep their progress.
@@ -235,8 +242,8 @@
       b.appendChild(mapThumb(m));
       b.appendChild(el('b', '', m.name));
       b.appendChild(el('small', '', locked ? 'Clear ' + TD.MAPS[i - 1].name + ' to unlock.' : m.desc));
-      const best = (TD.save.best || {})[m.id] || 0;
-      b.appendChild(el('div', 'row', '<span>' + (m.endless ? 'Endless' : m.nights + ' nights') + ' · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + (m.endless ? '<span class="best">' + (best ? 'Best: ' + best + (best === 1 ? ' night' : ' nights') : 'No record yet') + '</span>' : stars(TD.save.stars[m.id] || 0))));
+      const best = (TD.save.best || {})[TD.bestKey(m)] || 0;
+      b.appendChild(el('div', 'row', '<span>' + (m.endless ? 'Endless' : m.nights + ' nights') + ' · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + (m.endless ? '<span class="best">' + (best ? 'Best: ' + best + (best === 1 ? ' night' : ' nights') : 'No record') + '</span>' : stars(TD.save.stars[m.id] || 0))));
       if (!locked) b.onclick = () => { TD.sfx('click'); showPerks(i); };
       maps.appendChild(b);
     });
@@ -272,16 +279,27 @@
   function showEnd() {
     const won = G.phase === 'won', s = el('div', 'sheet card-sheet');
     const nights = n => n + (n === 1 ? ' night' : ' nights');
-    s.appendChild(el('h2', won || G.newBest ? 'win' : 'lose', won ? 'The realm is safe' : G.map.endless && G.newBest ? 'New best!' : 'The keep has fallen'));
-    if (won) s.appendChild(el('div', 'bigstars', stars(G.stars)));
-    if (G.map.endless) {
-      s.appendChild(el('div', 'score', '<b>' + G.night + '</b><span>' + (G.night === 1 ? 'night' : 'nights') + ' survived</span>'));
-      s.appendChild(el('p', '', (G.newBest ? (G.prevBest ? 'Previous best: ' + nights(G.prevBest) : 'Your first record on ' + G.map.name) : 'Your best: ' + nights(G.prevBest)) + ' · ' + G.kills + ' enemies defeated'));
-    } else s.appendChild(el('p', '', (won ? G.map.name + ' held for ' + G.map.nights + ' nights' : 'You held ' + G.map.name + ' for ' + G.night + ' of ' + G.map.nights + ' nights') + ' · ' + G.kills + ' enemies defeated'));
+    if (G.map.endless) { // an endless realm always falls in the end, so the ending celebrates the stand
+      const boss = TD.ENEMIES[G.map.boss].name, rank = TD.rankOf(G.night), nextRank = TD.RANKS.find(r => r[0] > G.night);
+      s.appendChild(el('div', 'eyebrow', (G.newBest ? 'New best!' : 'The legend of ' + G.map.name) + ' · ' + G.diff.name));
+      s.appendChild(el('h2', 'win', rank[1]));
+      s.appendChild(el('div', 'score', '<b>' + G.night + '</b><span>' + (G.night === 1 ? 'night' : 'nights') + ' held against the cold</span>'));
+      const tale = G.raidsWon > 1 ? boss + ' was driven off ' + G.raidsWon + ' times before the keep finally fell. They will sing of this stand for many winters.'
+        : G.raidsWon === 1 ? boss + ' was driven off once before the keep finally fell. The village will remember who held the gate.'
+        : G.night >= 5 ? 'The keep fell before ' + boss + ' ever showed his face, but every villager got away safely because of you.'
+        : 'A short stand, but the villagers got away safely. ' + boss + ' has not seen the last of you.';
+      s.appendChild(el('p', 'tale', tale));
+      s.appendChild(el('div', 'tally', '<span><b>' + G.raidsWon + '</b>' + (G.raidsWon === 1 ? 'raid' : 'raids') + ' repelled</span><span><b>' + G.kills + '</b>enemies defeated</span><span><b>' + Math.max(G.night, G.prevBest || 0) + '</b>best nights</span>'));
+      if (nextRank) s.appendChild(el('p', 'hint', 'Hold for ' + nights(nextRank[0]) + ' to earn the title ' + nextRank[1] + '.'));
+    } else {
+      s.appendChild(el('h2', won ? 'win' : 'lose', won ? 'The realm is safe' : 'The keep has fallen'));
+      if (won) s.appendChild(el('div', 'bigstars', stars(G.stars)));
+    }
+    if (!G.map.endless) s.appendChild(el('p', '', (won ? G.map.name + ' held for ' + G.map.nights + ' nights' : 'You held ' + G.map.name + ' for ' + G.night + ' of ' + G.map.nights + ' nights') + ' · ' + G.kills + ' enemies defeated'));
     const links = el('div', 'links');
     const next = TD.MAPS[G.mapIdx + 1];
     if (won && next) { const b = el('button', 'btn primary', 'Next realm: ' + next.name); b.onclick = () => showPerks(G.mapIdx + 1); links.appendChild(b); }
-    const r = el('button', 'btn' + (won && next ? '' : ' primary'), won ? 'Play again' : 'Try again'); r.onclick = () => showPerks(G.mapIdx); links.appendChild(r);
+    const r = el('button', 'btn' + (won && next ? '' : ' primary'), won ? 'Play again' : G.map.endless ? 'Defend again' : 'Try again'); r.onclick = () => showPerks(G.mapIdx); links.appendChild(r);
     const m = el('button', 'btn', 'Realm select'); m.onclick = showMenu; links.appendChild(m);
     s.appendChild(links);
     show(s, false);

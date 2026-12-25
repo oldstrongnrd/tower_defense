@@ -50,8 +50,17 @@ follow their own flight lines (shown in purple during the day). Pick one of
 three random boons before each realm. Stars and unlocks are saved in your
 browser. **Winterfest**, a snowy Christmas bonus realm, is open from the start and never
 ends: it begins with one road, opens another every 5 nights up to five, and the
-enemies keep getting stronger. Krampus, who freezes your towers, returns every
-10 nights. The number of nights you survive is your high score.
+enemies keep getting stronger. Every 10 nights Krampus, who freezes your towers,
+raids the keep, a little stronger each time and with a bigger escort. A solid
+defence should last about 30 nights; from night 25 enemies toughen quickly. The
+keep always falls in the end, so the ending celebrates the stand: nights held,
+raids repelled and a title (Snow Scout up to Legend of Winterfest). The number
+of nights you survive is your high score, kept separately for each difficulty.
+
+### Difficulty
+Pick Easy, Normal, Hard or EXTREME on the realm select screen. It changes enemy
+health, wave size, dawn income and the keep's health, and is remembered in your
+browser. The numbers are in `TD.DIFFS` in `js/data.js`.
 
 ## Controls
 
