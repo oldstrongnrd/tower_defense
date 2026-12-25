@@ -162,3 +162,5 @@ kbd { font: 600 11px system-ui, sans-serif; background: rgba(255, 255, 255, 0.14
 .cloud .cloud-on { color: var(--gold); }
 .cloud .gsi { color-scheme: light; height: 32px; }
 .btn.small { height: 30px; padding: 0 14px; font-size: 13px; border-radius: 9px; }
+.cloud .cloud-link { color: rgba(255, 255, 255, 0.5); }
+.cloud .cloud-link:hover { color: var(--cream); }

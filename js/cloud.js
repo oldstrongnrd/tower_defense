@@ -70,6 +70,7 @@
   // Called by the menu each time it is drawn.
   C.mount = function (box) {
     if (!C.available) return;
+    const privacy = Object.assign(document.createElement('a'), { href: 'privacy.html', textContent: 'Privacy', className: 'cloud-link' });
     if (C.signedIn) {
       box.appendChild(Object.assign(document.createElement('span'), { className: 'cloud-on', textContent: 'Progress is saved to your Google account' }));
       const b = Object.assign(document.createElement('button'), { className: 'btn small', textContent: 'Sign out' });
@@ -81,6 +82,7 @@
       if (gsiReady) window.google.accounts.id.renderButton(slot, { theme: 'filled_black', size: 'medium', shape: 'pill', text: 'signin_with' });
       box.appendChild(Object.assign(document.createElement('span'), { textContent: C.error || 'Sign in to keep your stars on every device' }));
     }
+    box.appendChild(privacy);
   };
 
   function loadGoogle() {
