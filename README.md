@@ -71,7 +71,62 @@ js/game.js      simulation: hero, towers, enemies, projectiles, day/night loop
 js/render.js    canvas drawing (all art is drawn in code)
 js/audio.js     synthesised sound effects
 js/ui.js        input, panels, menus, main loop
+js/cloud.js     optional Google sign-in and cloud saves (client side)
+functions/api/  Cloudflare Pages Function that verifies sign-ins and stores saves
 legacy/         the earlier single-file versions of the game
 ```
 
-Deploys via GitHub Pages straight from the repository root.
+Deploys via GitHub Pages straight from the repository root. That version is guest-only:
+progress is saved in the player's browser.
+
+## Google sign-in and cloud saves (optional)
+
+Hosted on Cloudflare Pages, the game can offer "Sign in with Google" so a player's stars
+follow them to any device. Signing in is optional; guests keep playing with browser saves.
+Until the three steps below are done, the sign-in row simply does not appear.
+
+What is stored: one small record per player (stars per realm, sound setting, whether the
+help screen was seen), keyed by their Google account ID. No name or email is stored.
+
+### 1. Host the game on Cloudflare Pages
+
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
+2. Pick this repository. Production branch `master`, build command empty, build output directory `/`.
+3. Deploy and note the address, for example `https://tower-defense.pages.dev`.
+
+### 2. Create a Google client ID
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project (no billing account is needed).
+2. **APIs & Services → OAuth consent screen**: choose **External**, fill in the app name and
+   your contact email, then **Publish app** so anyone can sign in, not only test users.
+   No extra scopes are needed.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**.
+4. Under **Authorized JavaScript origins** add your Cloudflare address exactly, with `https://`
+   and no trailing slash. Add any custom domain you use as well.
+5. Copy the **Client ID** (it ends in `.apps.googleusercontent.com`). The client secret is not used.
+
+### 3. Connect the two in Cloudflare
+
+1. **Storage & Databases → KV** → create a namespace, for example `nightwatch-saves`.
+2. Open the Pages project → **Settings → Bindings** → add a **KV namespace** binding with the
+   variable name `SAVES` pointing at that namespace.
+3. **Settings → Variables and Secrets** → add `GOOGLE_CLIENT_ID` with the client ID from step 2.
+4. **Deployments** → retry the latest deployment so the new settings take effect.
+
+Open the site: the realm select screen now shows a Google sign-in button under the menu buttons.
+
+### How saving behaves
+
+- On first sign-in, progress already in the browser is merged into the account.
+- Stars never go down: each realm keeps the best result from any device.
+- A cloud save is written only when a realm is won or a setting changes.
+- Signing out returns that browser to a fresh guest; the account keeps its progress.
+- If the save limit is reached or the player is offline, the game keeps working from the browser save.
+
+### Running it locally
+
+```bash
+npx wrangler pages dev . --kv SAVES --binding GOOGLE_CLIENT_ID=your-client-id
+```
+
+For real sign-ins locally, also add `http://localhost:8788` to the client's authorized origins.
