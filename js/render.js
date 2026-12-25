@@ -375,11 +375,10 @@
     const boxes = [];
     G.paths.forEach((p, pi) => {
       const a = TD.entryOf(p);
-      if (!p.air && p.opens > G.night + 1) { // road not in use yet
-        c.font = '600 12px system-ui,sans-serif'; c.textAlign = 'center';
-        const txt = 'Opens night ' + p.opens, tw = c.measureText(txt).width + 18;
-        rr(c, a.x - tw / 2, a.y - 12, tw, 24, 8, 'rgba(22,26,40,0.7)'); c.fillStyle = '#c9c4b0'; c.fillText(txt, a.x, a.y + 4);
-        return;
+      if (!p.air && wave.roads.includes(pi)) { // road under attack tonight: marching dashes toward the keep
+        c.setLineDash([10, 16]); c.lineDashOffset = -G.time * 40; c.lineWidth = 4; c.lineCap = 'round';
+        c.strokeStyle = 'rgba(255,107,90,' + (0.55 + Math.sin(G.time * 4) * 0.2) + ')';
+        c.beginPath(); for (let i = 0; i < p.pts.length; i += 4) c.lineTo(p.pts[i].x, p.pts[i].y); c.stroke(); c.setLineDash([]);
       }
       const counts = {};
       wave.groups.forEach(g => { if (g.path === pi) counts[g.type] = (counts[g.type] || 0) + g.count; });
@@ -389,7 +388,7 @@
         c.setLineDash([6, 10]); c.lineDashOffset = -G.time * 30; c.lineWidth = 3; c.strokeStyle = 'rgba(170,130,230,0.75)';
         c.beginPath(); for (let i = 0; i < p.pts.length; i += 4) c.lineTo(p.pts[i].x, p.pts[i].y); c.lineTo(e.x, e.y); c.stroke(); c.setLineDash([]);
       }
-      const fresh = pi === wave.newRoad, w = 22 + types.length * 62;
+      const fresh = wave.fresh.includes(pi), w = 22 + types.length * 62;
       let x = Math.max(14, Math.min(W - w - 14, a.x - w / 2)), y = Math.max(70, Math.min(H - 160, a.y - 62));
       for (const o of boxes) if (x < o.x + o.w + 6 && x + w + 6 > o.x && Math.abs(y - o.y) < 48) y = o.y + 50;
       boxes.push({ x, y, w });

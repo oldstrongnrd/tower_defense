@@ -49,6 +49,12 @@
   TD.posAt = posAt;
   TD.sideOf = function (path) { const q = path.pts[0]; return q.x < 0 ? 'west' : q.x > W ? 'east' : q.y < 0 ? 'north' : 'south'; };
   // first point of a path that is comfortably on screen (for markers and previews)
+  // "Tonight: from the west and north" for the day banner.
+  TD.threatText = function (wave) {
+    const sides = [...new Set(wave.roads.map(i => TD.sideOf(G.paths[i])))];
+    const list = sides.length > 1 ? sides.slice(0, -1).join(', ') + ' and ' + sides[sides.length - 1] : sides[0];
+    return 'Tonight: ' + (wave.roads.length > 1 ? wave.roads.length + ' roads, ' : '') + 'from the ' + list;
+  };
   TD.entryOf = function (path) { for (let i = 0; i < path.pts.length; i += 3) { const q = path.pts[i]; if (q.x > 50 && q.x < W - 50 && q.y > 100 && q.y < H - 150) return q; } return path.pts[path.pts.length - 1]; };
 
   // ---------------------------------------------------------------- stats
@@ -72,7 +78,7 @@
     const map = TD.MAPS[idx];
     Object.assign(G, {
       mapIdx: idx, map, perk: perk || null,
-      paths: map.paths.concat(map.air || []).map((w, i) => Object.assign(buildPath(w.map(p => ({ x: p[0], y: p[1] }))), { air: i >= map.paths.length, opens: map.opens[i] || 1 })),
+      paths: map.paths.concat(map.air || []).map((w, i) => Object.assign(buildPath(w.map(p => ({ x: p[0], y: p[1] }))), { air: i >= map.paths.length })),
       phase: 'day', night: 0, gold: map.gold + (perk === 'treasury' ? 120 : 0),
       towers: [], enemies: [], projs: [], fx: [], floaters: [], zones: [], queue: [],
       time: 0, nightT: 0, dark: 0, selected: null, placing: null, paused: false,
@@ -88,7 +94,7 @@
     G.hero = { hero: true, x: hx, y: hy, homeX: hx, homeY: hy, tx: null, ty: null, hp: 1, cd: 0, down: 0, face: 1, swing: 0, angle: 0, rallyT: 0, rallyCd: 0, hurtT: 0, dealt: 0, kills: 0, moving: false };
     G.hero.hp = heroMaxHp();
     G.next = TD.genWave(map, 1);
-    setBanner('Day 1', 'Build your defences, then start the night');
+    setBanner('Day 1', 'Build your defences  ·  ' + TD.threatText(G.next));
     if (TD.onMapStart) TD.onMapStart();
   };
 
@@ -124,9 +130,7 @@
     G.gold += income; G.incomeLast = income;
     G.next = TD.genWave(G.map, G.night + 1);
     G.autoT = 2.5; G.uiDirty = true;
-    const nr = G.next.newRoad;
-    if (nr > 0) { G.gold += 120; setBanner('A new road has opened', 'Enemies will also come from the ' + TD.sideOf(G.paths[nr]) + ' tonight  ·  +' + (income + 120) + ' gold with war chest', true); }
-    else setBanner('Dawn', 'Night ' + G.night + ' survived  ·  +' + income + ' gold');
+    setBanner('Dawn', 'Night ' + G.night + ' survived  ·  +' + income + ' gold  ·  ' + TD.threatText(G.next), false);
     TD.sfx('dawn');
   }
 
