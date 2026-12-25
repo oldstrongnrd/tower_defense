@@ -150,7 +150,7 @@
     goblin: { name: 'Goblin', hp: 28, speed: 52, gold: 5, cost: 1, leak: 1, r: 9, gap: 0.7, tip: 'Basic raider.' },
     scout: { name: 'Scout', hp: 20, speed: 105, gold: 5, cost: 1.2, leak: 1, r: 8, gap: 0.45, tip: 'Very fast. Slows and rapid fire stop them.' },
     orc: { name: 'Armoured Orc', hp: 110, speed: 36, gold: 14, cost: 3.2, leak: 2, r: 12, gap: 1.2, armor: 6, melee: 4, tip: 'Armour shrugs off arrows. Use magic or explosives.' },
-    wyvern: { name: 'Wyvern', hp: 55, speed: 50, gold: 12, cost: 2.6, leak: 2, r: 11, gap: 0.9, flying: true, tip: 'Flies. Cannons and catapults cannot hit it.' },
+    wyvern: { name: 'Wyvern', hp: 40, speed: 42, gold: 12, cost: 3.2, leak: 1, r: 11, gap: 0.9, flying: true, tip: 'Flies along the purple line. Archers, wizards and ninjas can hit it; cannons and catapults cannot.' },
     shaman: { name: 'Shaman', hp: 70, speed: 44, gold: 16, cost: 3.5, leak: 2, r: 10, gap: 1.8, ward: 0.6, heal: true, tip: 'Heals other enemies nearby and resists magic.' },
     wraith: { name: 'Wraith', hp: 60, speed: 60, gold: 14, cost: 3, leak: 2, r: 10, gap: 1.0, cloak: true, tip: 'Cloaked. Only ninjas, Eagle Eye archers, the keep and your hero can reveal it.' },
     ogre: { name: 'Ogre', hp: 380, speed: 28, gold: 30, cost: 8, leak: 4, r: 17, gap: 2.4, melee: 8, split: ['goblin', 3], tip: 'Huge. Goblins tumble out when it falls.' },
@@ -182,18 +182,18 @@
     },
     {
       id: 1, name: 'Greenfield', desc: 'Quiet farmland, until a second road opens behind you.', theme: 'meadow',
-      nights: 10, gold: 300, income: 70, pace: 0.9, lives: 20, budget: 10, hp: 1.2, boss: 'robot', minis: [6],
-      unlock: [['goblin', 1], ['scout', 3], ['orc', 4], ['wyvern', 6], ['ogre', 8]],
+      nights: 10, gold: 300, income: 70, pace: 0.9, lives: 20, budget: 8, hp: 1.2, boss: 'robot', minis: [8],
+      unlock: [['goblin', 1], ['scout', 3], ['orc', 4], ['wyvern', 7], ['ogre', 9]],
       castle: { x: 800, y: 380 },
       paths: [
         [[-40, 190], [230, 185], [350, 300], [250, 440], [400, 570], [620, 540], [700, 430], [735, 388]],
         [[1320, 150], [1100, 165], [1000, 300], [1095, 470], [950, 550], [850, 445]],
       ],
-      air: [[[-60, 660], [330, 620], [600, 380], [740, 372]], [[1340, 640], [1180, 330], [1000, 180], [850, 335]]],
+      air: [[[-60, 660], [330, 620], [600, 380], [740, 372]]],
     },
     {
       id: 2, name: 'Mountain Pass', desc: 'Two mountain trails, then a third over the summit.', theme: 'mountain',
-      nights: 12, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 6.2, hp: 1.4, boss: 'dragon', minis: [5, 9],
+      nights: 12, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 5.2, hp: 1.4, boss: 'dragon', minis: [5, 9],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 4], ['shaman', 6], ['ogre', 7], ['wraith', 8]],
       castle: { x: 640, y: 400 },
       paths: [
@@ -205,7 +205,7 @@
     },
     {
       id: 3, name: 'Dark Dungeon', desc: 'The keep sits at the heart of the maze. Four ways in.', theme: 'dungeon',
-      nights: 12, gold: 480, income: 110, pace: 0.85, lives: 20, budget: 8.2, hp: 1.3, boss: 'lich', minis: [4, 8],
+      nights: 12, gold: 480, income: 110, pace: 0.85, lives: 20, budget: 7, hp: 1.3, boss: 'lich', minis: [4, 8],
       unlock: [['goblin', 1], ['orc', 2], ['scout', 4], ['wraith', 5], ['wyvern', 6], ['shaman', 7], ['ogre', 8]],
       castle: { x: 640, y: 350 },
       paths: [
@@ -218,7 +218,7 @@
     },
     {
       id: 4, name: 'Castle Siege', desc: 'Four roads from the first night, then a fifth. One last stand.', theme: 'siege',
-      nights: 15, gold: 560, income: 140, pace: 0.75, lives: 20, budget: 7.5, hp: 1.4, boss: 'queen', minis: [5, 9, 12],
+      nights: 15, gold: 560, income: 140, pace: 0.75, lives: 20, budget: 5.4, hp: 1.4, boss: 'queen', minis: [5, 9, 12],
       unlock: [['goblin', 1], ['scout', 1], ['orc', 2], ['wyvern', 3], ['wraith', 4], ['shaman', 5], ['ogre', 6], ['spiderling', 8]],
       castle: { x: 640, y: 370 },
       paths: [
