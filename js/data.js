@@ -1,0 +1,275 @@
+// Nightwatch — game data: towers, enemies, maps, perks, wave generator.
+(function () {
+  const TD = (window.TD = {});
+  TD.W = 1280;
+  TD.H = 720;
+
+  TD.rng = function (seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  // ---------------------------------------------------------------- towers
+  // base stats: dmg, range, rate (seconds between shots), type (phys|magic|explosive)
+  // Each tower has two upgrade paths of three tiers. Only one path may reach tier 3.
+  TD.TOWERS = {
+    archer: {
+      name: 'Archer Tower', cost: 70, key: '1',
+      desc: 'Cheap, fast arrows. Hits flyers. Weak against armour.',
+      base: { dmg: 8, range: 150, rate: 0.6, type: 'phys', air: true, proj: 'arrow', pierce: 1, shots: 1, ap: 0 },
+      paths: [
+        { name: 'Marksman', ups: [
+          { name: 'Longbow', cost: 60, desc: '+35 range, +4 damage', fn: s => { s.range += 35; s.dmg += 4; } },
+          { name: 'Bodkin Arrows', cost: 150, desc: 'Arrows pierce 3 enemies and punch through armour', fn: s => { s.pierce = 3; s.ap = 0.7; s.dmg += 4; } },
+          { name: 'Ballista', cost: 460, desc: 'Huge bolts: 70 damage, pierce 6, ignore armour', fn: s => { s.dmg = 70; s.pierce = 6; s.ap = 1; s.rate *= 1.5; s.range += 30; s.big = true; } },
+        ] },
+        { name: 'Ranger', ups: [
+          { name: 'Quick Draw', cost: 70, desc: 'Shoots 30% faster', fn: s => { s.rate *= 0.7; } },
+          { name: 'Eagle Eye', cost: 110, desc: 'Sees cloaked enemies, +25 range', fn: s => { s.detect = true; s.range += 25; } },
+          { name: 'Arrow Storm', cost: 420, desc: 'Fires at 3 targets at once, even faster', fn: s => { s.shots = 3; s.rate *= 0.75; s.dmg += 3; } },
+        ] },
+      ],
+    },
+    wizard: {
+      name: 'Elemental Wizard', cost: 110, key: '2',
+      desc: 'Magic ignores armour and splashes. Hits flyers.',
+      base: { dmg: 14, range: 130, rate: 1.1, type: 'magic', air: true, proj: 'bolt', splash: 30 },
+      paths: [
+        { name: 'Pyromancer', ups: [
+          { name: 'Fireball', cost: 110, desc: 'Bigger blast, +8 damage', fn: s => { s.splash = 55; s.dmg += 8; s.fire = true; } },
+          { name: 'Scorch', cost: 190, desc: 'Sets enemies on fire for 3s', fn: s => { s.burn = 9; s.burnT = 3; } },
+          { name: 'Meteor', cost: 540, desc: 'Massive blast: 75 damage, heavy burn', fn: s => { s.dmg = 75; s.splash = 90; s.burn = 22; s.rate *= 1.15; s.meteor = true; } },
+        ] },
+        { name: 'Stormcaller', ups: [
+          { name: 'Frost Bolt', cost: 90, desc: 'Hits chill enemies, slowing them 35%', fn: s => { s.slow = 0.35; s.slowT = 1.6; s.frost = true; } },
+          { name: 'Chain Lightning', cost: 210, desc: 'Each bolt arcs to 3 more enemies', fn: s => { s.chain = 3; s.dmg += 4; } },
+          { name: 'Tempest', cost: 520, desc: 'Arcs to 7 enemies and gusts them backwards', fn: s => { s.chain = 7; s.push = 26; s.dmg += 10; s.rate *= 0.85; } },
+        ] },
+      ],
+    },
+    ninja: {
+      name: 'Shadow Ninja', cost: 120, key: '3',
+      desc: 'Rapid shuriken with critical hits. Always sees cloaked enemies.',
+      base: { dmg: 16, range: 115, rate: 0.5, type: 'phys', air: true, proj: 'shuriken', detect: true, crit: 0.15, critMul: 3, shots: 1, ap: 0.2 },
+      paths: [
+        { name: 'Assassin', ups: [
+          { name: 'Honed Blades', cost: 100, desc: '+9 damage, better against armour', fn: s => { s.dmg += 9; s.ap = 0.5; } },
+          { name: 'Deadly Precision', cost: 210, desc: '30% crit chance for 4x damage', fn: s => { s.crit = 0.3; s.critMul = 4; } },
+          { name: 'Shadow Strike', cost: 560, desc: 'Executes enemies below 18% health; double damage to bosses', fn: s => { s.execute = 0.18; s.bossMul = 2; s.dmg += 10; } },
+        ] },
+        { name: 'Trickster', ups: [
+          { name: 'Twin Shuriken', cost: 130, desc: 'Throws two shuriken at once', fn: s => { s.shots = 2; } },
+          { name: 'Venom', cost: 180, desc: 'Poisons and slows targets', fn: s => { s.poison = 12; s.poisonT = 4; s.slow = 0.2; s.slowT = 1; } },
+          { name: 'Shadow Clones', cost: 520, desc: 'Four shuriken, longer range', fn: s => { s.shots = 4; s.range += 30; s.poison = 20; } },
+        ] },
+      ],
+    },
+    cannon: {
+      name: 'Crystal Cannon', cost: 160, key: '4',
+      desc: 'Explosive shards shatter armour and hit groups. Cannot hit flyers.',
+      base: { dmg: 30, range: 140, rate: 1.8, type: 'explosive', air: false, proj: 'shell', splash: 50 },
+      paths: [
+        { name: 'Shatter', ups: [
+          { name: 'Heavy Shards', cost: 140, desc: '+15 damage, wider blast', fn: s => { s.dmg += 15; s.splash = 68; } },
+          { name: 'Concussion', cost: 260, desc: 'Blasts stun enemies briefly', fn: s => { s.stun = 0.6; s.dmg += 10; } },
+          { name: 'Crystal Nova', cost: 720, desc: '150 damage in a huge radius', fn: s => { s.dmg = 150; s.splash = 100; s.stun = 0.9; s.nova = true; } },
+        ] },
+        { name: 'Battery', ups: [
+          { name: 'Rapid Loader', cost: 130, desc: 'Fires 25% faster', fn: s => { s.rate *= 0.75; } },
+          { name: 'Flak Shards', cost: 200, desc: 'Can now hit flying enemies, +20 range', fn: s => { s.air = true; s.range += 20; } },
+          { name: 'Twin Barrels', cost: 620, desc: 'Fires twice as fast, +10 damage', fn: s => { s.rate *= 0.5; s.dmg += 10; s.twin = true; } },
+        ] },
+      ],
+    },
+    catapult: {
+      name: 'Catapult', cost: 220, key: '5',
+      desc: 'Lobs boulders across the map. Slow, ground only, cannot hit close targets.',
+      base: { dmg: 55, range: 270, minRange: 80, rate: 3, type: 'explosive', air: false, proj: 'rock', splash: 62, rocks: 1 },
+      paths: [
+        { name: 'Firebrand', ups: [
+          { name: 'Flaming Shot', cost: 160, desc: 'Boulders set enemies ablaze', fn: s => { s.burn = 12; s.burnT = 3; s.fire = true; } },
+          { name: 'Wildfire', cost: 320, desc: 'Leaves a burning patch on the road', fn: s => { s.zone = 4; s.burn = 16; } },
+          { name: 'Inferno', cost: 820, desc: '220 damage and a vast firestorm', fn: s => { s.dmg = 220; s.splash = 95; s.zone = 6; s.burn = 30; } },
+        ] },
+        { name: 'Siege', ups: [
+          { name: 'Counterweight', cost: 120, desc: '+70 range, +15 damage', fn: s => { s.range += 70; s.dmg += 15; } },
+          { name: 'Cluster Shot', cost: 300, desc: 'Hurls 3 boulders at once', fn: s => { s.rocks = 3; } },
+          { name: 'Bombardment', cost: 760, desc: '5 boulders, reloads much faster', fn: s => { s.rocks = 5; s.rate *= 0.6; } },
+        ] },
+      ],
+    },
+    farm: {
+      name: 'Farm', cost: 100, key: '6', econ: true,
+      desc: 'Pays gold every dawn. Each farm costs more than the last.',
+      base: { income: 25, interest: 0, cap: 0, range: 0 },
+      paths: [
+        { name: 'Harvest', ups: [
+          { name: 'Plough', cost: 80, desc: '+15 gold each dawn', fn: s => { s.income += 15; } },
+          { name: 'Windmill', cost: 170, desc: '+30 gold each dawn', fn: s => { s.income += 30; s.mill = true; } },
+          { name: 'Market', cost: 380, desc: '+60 gold each dawn', fn: s => { s.income += 60; s.market = true; } },
+        ] },
+        { name: 'Treasury', ups: [
+          { name: 'Strongbox', cost: 110, desc: 'Earn 5% interest on your gold at dawn (max 30)', fn: s => { s.interest = 0.05; s.cap = 30; } },
+          { name: 'Counting House', cost: 240, desc: 'Interest 8%, max 80', fn: s => { s.interest = 0.08; s.cap = 80; } },
+          { name: 'Royal Bank', cost: 480, desc: 'Interest 10%, max 200', fn: s => { s.interest = 0.1; s.cap = 200; } },
+        ] },
+      ],
+    },
+  };
+  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm'];
+
+  // The castle is upgraded like a tower (both paths can be maxed).
+  TD.CASTLE = {
+    name: 'The Keep', castle: true,
+    desc: 'Your castle. If it falls, the realm is lost.',
+    base: { dmg: 0, range: 0, rate: 0.55, type: 'phys', air: true, proj: 'arrow', pierce: 1, shots: 1, ap: 0.3, detect: true,
+      heroDmg: 1, heroHp: 0, aura: 150, auraBuff: 0.15, rallyCd: 30, sweep: 2 },
+    paths: [
+      { name: 'Garrison', ups: [
+        { name: 'Watch Archers', cost: 150, desc: 'The keep shoots arrows at anything nearby', fn: s => { s.dmg = 11; s.range = 190; } },
+        { name: 'Reinforced Walls', cost: 260, desc: '+8 castle health, repaired now', fn: s => { s.walls = 8; } },
+        { name: 'Royal Ballistae', cost: 620, desc: 'Heavy piercing bolts with long reach', fn: s => { s.dmg = 48; s.range = 250; s.pierce = 4; s.ap = 1; s.big = true; s.shots = 2; } },
+      ] },
+      { name: 'Champion', ups: [
+        { name: "Squire's Training", cost: 120, desc: 'Hero deals +60% damage and gains 60 health', fn: s => { s.heroDmg += 0.6; s.heroHp += 60; } },
+        { name: 'Banner of Valor', cost: 230, desc: 'Hero aura is wider and buffs towers by 25%', fn: s => { s.aura = 190; s.auraBuff = 0.25; } },
+        { name: 'Living Legend', cost: 560, desc: 'Hero damage doubled, hits 5 enemies, Rally recharges twice as fast', fn: s => { s.heroDmg += 1.4; s.sweep = 5; s.rallyCd = 15; s.heroHp += 80; } },
+      ] },
+    ],
+  };
+
+  TD.HERO = { hp: 160, dmg: 12, range: 64, rate: 0.5, speed: 195 };
+
+  // --------------------------------------------------------------- enemies
+  TD.ENEMIES = {
+    goblin: { name: 'Goblin', hp: 28, speed: 52, gold: 5, cost: 1, leak: 1, r: 9, gap: 0.7, tip: 'Basic raider.' },
+    scout: { name: 'Scout', hp: 20, speed: 105, gold: 5, cost: 1.2, leak: 1, r: 8, gap: 0.45, tip: 'Very fast. Slows and rapid fire stop them.' },
+    orc: { name: 'Armoured Orc', hp: 110, speed: 36, gold: 14, cost: 3.2, leak: 2, r: 12, gap: 1.2, armor: 6, melee: 4, tip: 'Armour shrugs off arrows. Use magic or explosives.' },
+    wyvern: { name: 'Wyvern', hp: 55, speed: 68, gold: 12, cost: 2.6, leak: 2, r: 11, gap: 0.9, flying: true, tip: 'Flies. Cannons and catapults cannot hit it.' },
+    shaman: { name: 'Shaman', hp: 70, speed: 44, gold: 16, cost: 3.5, leak: 2, r: 10, gap: 1.8, ward: 0.6, heal: true, tip: 'Heals other enemies nearby and resists magic.' },
+    wraith: { name: 'Wraith', hp: 60, speed: 60, gold: 14, cost: 3, leak: 2, r: 10, gap: 1.0, cloak: true, tip: 'Cloaked. Only ninjas, Eagle Eye archers, the keep and your hero can reveal it.' },
+    ogre: { name: 'Ogre', hp: 380, speed: 28, gold: 30, cost: 8, leak: 4, r: 17, gap: 2.4, melee: 8, split: ['goblin', 3], tip: 'Huge. Goblins tumble out when it falls.' },
+    demon: { name: 'Demon Lord', hp: 900, speed: 26, gold: 120, cost: 30, leak: 8, r: 20, gap: 4, melee: 12, haste: true, mini: true, tip: 'Mini-boss. Speeds up enemies around it.' },
+    spiderling: { name: 'Spiderling', hp: 14, speed: 95, gold: 1, cost: 0.4, leak: 1, r: 6, gap: 0.25, tip: 'Tiny, fast, numerous.' },
+    robot: { name: 'Giant Robot', hp: 1500, speed: 20, gold: 300, cost: 60, leak: 99, r: 28, armor: 5, melee: 16, boss: true, tip: 'Boss. Heavily armoured.' },
+    dragon: { name: 'Mountain Dragon', hp: 1500, speed: 29, gold: 350, cost: 60, leak: 99, r: 30, flying: true, boss: true, tip: 'Boss. Flies over everything.' },
+    lich: { name: 'Dungeon Lich', hp: 1000, speed: 24, gold: 400, cost: 60, leak: 99, r: 24, ward: 0.4, teleport: true, boss: true, tip: 'Boss. Blinks forward and raises minions.' },
+    krampus: { name: 'Krampus', hp: 1500, speed: 22, gold: 500, cost: 60, leak: 99, r: 28, melee: 16, freeze: true, boss: true, tip: 'Boss. Freezes nearby towers solid.' },
+    queen: { name: 'Spider Queen', hp: 2200, speed: 22, gold: 500, cost: 60, leak: 99, r: 30, brood: true, melee: 16, split: ['spiderling', 26], boss: true, tip: 'Final boss. Bursts into a swarm.' },
+  };
+
+  // ------------------------------------------------------------------ maps
+  TD.MAPS = [
+    {
+      id: 1, name: 'Greenfield', desc: 'A winding road through quiet farmland.', theme: 'meadow',
+      nights: 10, gold: 260, income: 40, lives: 20, budget: 13, hp: 1.2, boss: 'robot', minis: [6],
+      unlock: [['goblin', 1], ['scout', 3], ['orc', 4], ['wyvern', 6], ['ogre', 8]],
+      castle: { x: 1085, y: 500 },
+      paths: [[[-40, 190], [240, 185], [370, 290], [270, 430], [400, 545], [620, 500], [690, 320], [850, 200], [1040, 260], [1085, 440]]],
+    },
+    {
+      id: 2, name: 'Mountain Pass', desc: 'Two trails meet below the summit.', theme: 'mountain',
+      nights: 12, gold: 320, income: 50, lives: 20, budget: 18, hp: 1.6, boss: 'dragon', minis: [5, 9],
+      unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 4], ['shaman', 6], ['ogre', 7], ['wraith', 8]],
+      castle: { x: 1120, y: 470 },
+      paths: [
+        [[-40, 150], [280, 150], [430, 250], [620, 335], [820, 335], [900, 190], [1090, 200], [1120, 410]],
+        [[-40, 590], [270, 580], [420, 460], [620, 335], [820, 335], [900, 190], [1090, 200], [1120, 410]],
+      ],
+    },
+    {
+      id: 3, name: 'Dark Dungeon', desc: 'The keep sits at the heart of the maze.', theme: 'dungeon',
+      nights: 12, gold: 450, income: 80, lives: 20, budget: 9, hp: 1.3, boss: 'lich', minis: [4, 8],
+      unlock: [['goblin', 1], ['orc', 2], ['scout', 4], ['wraith', 5], ['wyvern', 6], ['shaman', 7], ['ogre', 8]],
+      castle: { x: 640, y: 350 },
+      paths: [
+        [[-40, 130], [240, 130], [260, 400], [430, 570], [640, 560], [640, 410]],
+        [[1320, 580], [1040, 580], [1020, 300], [850, 140], [640, 150], [640, 290]],
+      ],
+    },
+    {
+      id: 4, name: 'Castle Siege', desc: 'Three roads. One last stand.', theme: 'siege',
+      nights: 15, gold: 520, income: 110, lives: 20, budget: 8, hp: 1.4, boss: 'queen', minis: [5, 9, 12],
+      unlock: [['goblin', 1], ['scout', 1], ['orc', 2], ['wyvern', 3], ['wraith', 4], ['shaman', 5], ['ogre', 6], ['spiderling', 8]],
+      castle: { x: 1100, y: 355 },
+      paths: [
+        [[-40, 110], [380, 115], [590, 225], [840, 170], [1050, 310]],
+        [[-40, 355], [290, 355], [450, 300], [650, 400], [850, 355], [1040, 355]],
+        [[-40, 615], [370, 600], [590, 480], [850, 555], [1050, 400]],
+      ],
+    },
+    {
+      id: 5, name: 'Winterfest', desc: 'A festive bonus realm. Krampus is coming to town.', theme: 'xmas', bonus: true,
+      nights: 12, gold: 480, income: 80, lives: 20, budget: 11, hp: 1.4, boss: 'krampus', minis: [4, 8],
+      unlock: [['goblin', 1], ['scout', 1], ['orc', 2], ['wyvern', 3], ['wraith', 4], ['shaman', 5], ['ogre', 6], ['spiderling', 9]],
+      castle: { x: 1050, y: 360 },
+      paths: [
+        [[-40, 130], [290, 135], [420, 260], [300, 420], [470, 560], [750, 545], [840, 390], [965, 365]],
+        [[1320, 115], [1060, 110], [830, 140], [700, 270], [840, 390], [965, 365]],
+      ],
+    },
+  ];
+
+  // ----------------------------------------------------------------- perks
+  TD.PERKS = [
+    { id: 'treasury', name: 'Royal Treasury', desc: 'Start with +120 gold.' },
+    { id: 'walls', name: 'Stout Walls', desc: 'The keep has +8 health.' },
+    { id: 'warhorse', name: 'War Horse', desc: 'Your hero rides 35% faster.' },
+    { id: 'veteran', name: 'Veteran Blade', desc: 'Hero deals +50% damage and has +60 health.' },
+    { id: 'fletcher', name: 'Fletchers Guild', desc: 'Archer towers deal +25% damage.' },
+    { id: 'arcane', name: 'Arcane Study', desc: 'Wizards have +20% range and damage.' },
+    { id: 'bounty', name: 'Bounty Hunters', desc: 'Enemies drop 20% more gold.' },
+    { id: 'tinker', name: 'Master Builders', desc: 'All upgrades cost 12% less.' },
+    { id: 'harvest', name: 'Fertile Land', desc: 'Every farm pays +12 gold.' },
+    { id: 'powder', name: 'Black Powder', desc: 'Cannons and catapults have +25% blast radius.' },
+  ];
+
+  // ----------------------------------------------------------------- waves
+  // Returns { groups:[{type,count,gap,delay,path}], hpMul, boss }
+  TD.genWave = function (map, n) {
+    const rnd = TD.rng(map.id * 977 + n * 131);
+    const P = map.paths.length;
+    const groups = [];
+    const hpMul = map.hp * (1 + 0.1 * (n - 1) + 0.004 * (n - 1) * (n - 1));
+    let budget = map.budget * (1 + 0.55 * (n - 1) + 0.06 * (n - 1) * (n - 1));
+    const lanes = Math.min(P, 1 + Math.floor((n - 1) / 2));
+    const lane = () => Math.floor(rnd() * lanes);
+    let boss = null;
+    if (n === map.nights) boss = map.boss;
+    else if (map.minis.includes(n)) boss = 'demon';
+    if (boss) {
+      groups.push({ type: boss, count: 1, gap: 1, delay: 7, path: boss === 'demon' ? lane() : 0 });
+      budget *= boss === 'demon' ? 0.65 : 0.7;
+    }
+    const avail = map.unlock.filter(u => u[1] <= n);
+    const fresh = avail.filter(u => u[1] === n).map(u => u[0]);
+    const pool = avail.map(u => u[0]).filter(t => !fresh.includes(t));
+    const k = Math.min(avail.length, 2 + (n > 3 ? 1 : 0) + (n > 7 ? 1 : 0));
+    const picks = fresh.slice(0, k);
+    while (picks.length < k && pool.length) {
+      // favour recently unlocked enemies
+      const i = Math.min(pool.length - 1, Math.floor(Math.pow(rnd(), 0.7) * pool.length));
+      picks.push(pool.splice(i, 1)[0]);
+    }
+    const shares = picks.map(() => 0.5 + rnd());
+    const total = shares.reduce((a, b) => a + b, 0);
+    let delay = 0;
+    picks.forEach((type, i) => {
+      const def = TD.ENEMIES[type];
+      let count = Math.max(1, Math.round((budget * shares[i]) / total / def.cost));
+      const split = lanes > 1 && count >= 8 ? 2 : 1;
+      const first = lane();
+      for (let s = 0; s < split; s++) {
+        const c = s === 0 ? Math.ceil(count / split) : Math.floor(count / split);
+        if (c > 0) groups.push({ type, count: c, gap: def.gap * (n > 8 ? 0.8 : 1), delay: delay + s * 1.5, path: (first + s) % lanes });
+      }
+      delay += 3 + rnd() * 3;
+    });
+    return { groups, hpMul, boss };
+  };
+})();
