@@ -1,5 +1,7 @@
 # Tower Defense Game Development Log
 
+> **Note:** this log describes the original single-file game, now kept in `legacy/classic.html`. The current game (Nightwatch) is documented in `README.md`.
+
 **Date:** October 28, 2025
 **Repository:** https://github.com/oldstrongnrd/tower_defense
 **Live Game:** https://oldstrongnrd.github.io/tower_defense/

@@ -1,0 +1,340 @@
+// Nightwatch — DOM interface, input, screens and the main loop.
+(function () {
+  const TD = window.TD, W = TD.W, H = TD.H, G = TD.G;
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), canvas = $('game'), overlay = $('overlay'), panel = $('panel');
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  TD.mouse = { x: 0, y: 0, inside: false };
+  let scale = 1, panelFor = null, cards = {};
+
+  // --------------------------------------------------------------- layout
+  function resize() {
+    scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+    stage.style.transform = 'scale(' + scale + ')';
+    stage.style.left = (window.innerWidth - W * scale) / 2 + 'px';
+    stage.style.top = (window.innerHeight - H * scale) / 2 + 'px';
+    const px = Math.min(2560, Math.round(W * scale * Math.min(2, window.devicePixelRatio || 1)));
+    canvas.width = Math.max(640, px); canvas.height = Math.round((canvas.width * H) / W);
+  }
+  window.addEventListener('resize', resize);
+
+  function icon(draw, size, h) {
+    const c = el('canvas'); c.width = size * 2; c.height = (h || size) * 2;
+    const x = c.getContext('2d'); x.scale(2, 2); draw(x); return c;
+  }
+  const stars = n => '<span class="stars">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'on' : '') + '">★</i>').join('') + '</span>';
+
+  // ------------------------------------------------------------ build bar
+  function buildCards() {
+    const box = $('cards');
+    TD.BUILD_ORDER.forEach(type => {
+      const def = TD.TOWERS[type];
+      const b = el('button', 'card');
+      b.appendChild(icon(x => { x.translate(31, 44); x.scale(0.82, 0.82); TD.drawTower(x, type, 0, 0, -0.6, [0, 0], 0, 0); }, 62));
+      b.appendChild(el('span', 'cost', def.cost));
+      b.appendChild(el('kbd', 'key', def.key));
+      b.appendChild(el('span', 'nm', def.name));
+      b.appendChild(el('div', 'tip', '<b>' + def.name + '</b>' + def.desc));
+      b.onclick = () => choose(type);
+      box.appendChild(b);
+      cards[type] = b;
+    });
+  }
+
+  function choose(type) {
+    if (G.phase !== 'day' && G.phase !== 'night') return;
+    G.placing = G.placing === type ? null : type;
+    if (G.placing) select(null);
+    TD.sfx('click');
+  }
+
+  function select(t) { G.selected = t; G.uiDirty = true; }
+
+  // ------------------------------------------------------ selection panel
+  function renderPanel() {
+    const t = G.selected;
+    panelFor = t;
+    if (!t) { panel.hidden = true; return; }
+    panel.hidden = false;
+    panel.className = t.x > W / 2 ? 'left' : 'right';
+    panel.innerHTML = '';
+    panel.appendChild(el('h3', '', t.def.name));
+    const close = el('button', 'close', '✕'); close.onclick = () => select(null); panel.appendChild(close);
+    panel.appendChild(el('div', 'sub', '<span id="pStats"></span>'));
+    if (!t.def.econ && !t.castle) {
+      const modes = el('div', 'modes');
+      [['first', 'First'], ['last', 'Last'], ['strong', 'Strong'], ['close', 'Close']].forEach(([m, label]) => {
+        const b = el('button', t.mode === m ? 'on' : '', label);
+        b.title = 'Target the ' + (m === 'first' ? 'enemy nearest your keep' : m === 'last' ? 'enemy furthest back' : m === 'strong' ? 'toughest enemy' : 'closest enemy');
+        b.onclick = () => { t.mode = m; TD.sfx('click'); G.uiDirty = true; };
+        modes.appendChild(b);
+      });
+      panel.appendChild(modes);
+    }
+    t.def.paths.forEach((p, pi) => {
+      const box = el('div', 'path ' + (pi ? 'b' : 'a'));
+      box.appendChild(el('div', 'ph', '<span>' + p.name + ' <kbd>' + (pi ? 'X' : 'Z') + '</kbd></span><span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < t.tiers[pi] ? 'on' : '') + '"></i>').join('') + '</span>'));
+      const st = TD.upState(t, pi), up = p.ups[t.tiers[pi]];
+      const b = el('button', 'up');
+      if (st === 'max') { b.innerHTML = '<b>Path complete</b><span></span>'; b.disabled = true; }
+      else if (st === 'locked') { b.innerHTML = '<b>' + up.name + '</b><span></span><small>Locked — only one path can reach tier 3.</small>'; b.disabled = true; }
+      else { b.innerHTML = '<b>' + up.name + '</b><span class="c">' + TD.upCost(t, pi) + '</span><small>' + up.desc + '</small>'; b.dataset.cost = TD.upCost(t, pi); b.onclick = () => TD.upgrade(t, pi); }
+      box.appendChild(b);
+      panel.appendChild(box);
+    });
+    if (!t.castle) {
+      const s = el('button', 'sell', 'Sell for ' + TD.sellValue(t) + ' gold');
+      s.onclick = () => TD.sell(t);
+      panel.appendChild(s);
+    } else panel.appendChild(el('div', 'hint', 'Garrison arms the keep. Champion strengthens your hero.'));
+  }
+
+  // --------------------------------------------------------------- sync
+  const cache = {};
+  function set(id, v) { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; return true; } return false; }
+
+  function sync() {
+    const playing = G.phase === 'day' || G.phase === 'night';
+    stage.classList.toggle('playing', playing);
+    if (!playing) { panel.hidden = true; $('paused').hidden = true; return; }
+    if (set('gold', Math.floor(G.gold))) { /* affordability refreshed below */ }
+    if (set('lives', Math.max(0, G.lives))) { const s = $('lives').parentNode; s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
+    const night = G.phase === 'night';
+    set('night', (night ? 'Night ' : 'Day ') + (G.night + 1) + ' / ' + G.map.nights);
+    $('phase').classList.toggle('night', night);
+    $('phaseIc').className = 'ic ' + (night ? 'moon' : 'sun');
+    TD.BUILD_ORDER.forEach(type => {
+      const c = cards[type], cost = TD.costOf(type);
+      c.classList.toggle('poor', G.gold < cost);
+      c.classList.toggle('sel', G.placing === type);
+      const ce = c.querySelector('.cost'); if (ce.textContent != cost) ce.textContent = cost;
+    });
+    canvas.classList.toggle('placing', !!G.placing);
+    const sb = $('startBtn');
+    sb.disabled = night;
+    const label = night ? (G.queue.length + G.enemies.length) + ' enemies left' : 'Start Night ' + (G.night + 1);
+    if (cache.sb !== label) { cache.sb = label; sb.firstElementChild.textContent = label; sb.lastElementChild.textContent = night ? 'Hold the line' : 'Space'; }
+    const h = G.hero;
+    $('heroHp').style.width = (h.down > 0 ? 0 : Math.max(0, (h.hp / TD.heroMaxHp()) * 100)) + '%';
+    const rb = $('rallyBtn');
+    rb.disabled = h.down > 0 || h.rallyCd > 0;
+    $('rallyCd').style.width = h.rallyCd > 0 ? (1 - h.rallyCd / G.castle.stats.rallyCd) * 100 + '%' : '0';
+    $('paused').hidden = !G.paused;
+    $('pauseBtn').classList.toggle('on', !!G.paused);
+    if (G.uiDirty || panelFor !== G.selected) { renderPanel(); G.uiDirty = false; }
+    const t = G.selected;
+    if (t) {
+      const ps = $('pStats');
+      if (ps) {
+        const txt = t.def.econ ? 'Pays ' + t.stats.income + ' gold each dawn' + (t.stats.interest ? ' + ' + Math.round(t.stats.interest * 100) + '% interest' : '')
+          : t.castle ? 'Health ' + Math.max(0, G.lives) + ' / ' + G.maxLives + (t.stats.dmg ? ' · ' + Math.round(t.dealt) + ' damage' : '') + ' · Hero ' + Math.round(h.dealt) + ' damage'
+          : Math.round(t.dealt) + ' damage · ' + t.kills + ' kills' + (t.buffed ? ' · hero buff' : '');
+        if (ps.textContent !== txt) ps.textContent = txt;
+      }
+      panel.querySelectorAll('.up[data-cost]').forEach(b => b.classList.toggle('poor', G.gold < +b.dataset.cost));
+    }
+  }
+
+  // ---------------------------------------------------------------- input
+  function toWorld(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+  }
+  canvas.addEventListener('pointermove', e => { const p = toWorld(e); TD.mouse.x = p.x; TD.mouse.y = p.y; TD.mouse.inside = true; });
+  canvas.addEventListener('pointerleave', () => { TD.mouse.inside = false; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    if (G.phase !== 'day' && G.phase !== 'night') return;
+    const p = toWorld(e);
+    TD.mouse.x = p.x; TD.mouse.y = p.y; TD.mouse.inside = true;
+    if (e.button === 2) { if (G.placing) G.placing = null; else moveHero(p); return; }
+    if (G.placing) {
+      const type = G.placing, t = TD.place(type, p.x, p.y);
+      if (t && !(e.shiftKey && G.gold >= TD.costOf(type))) G.placing = null;
+      return;
+    }
+    let hit = null, best = 30;
+    for (const t of G.towers) { const d = Math.hypot(t.x - p.x, t.y - 12 - p.y); if (d < best) { best = d; hit = t; } }
+    if (!hit && Math.abs(p.x - G.castle.x) < 66 && p.y > G.castle.y - 100 && p.y < G.castle.y + 36) hit = G.castle;
+    if (hit) { select(hit === G.selected ? null : hit); TD.sfx('click'); return; }
+    if (G.selected) { select(null); return; }
+    moveHero(p);
+  });
+  function moveHero(p) { if (G.hero.down > 0) return; G.hero.tx = p.x; G.hero.ty = p.y; }
+
+  function cycleSpeed() { G.speed = G.speed >= 3 ? 1 : G.speed + 1; $('speedBtn').textContent = G.speed + '×'; $('speedBtn').classList.toggle('on', G.speed > 1); }
+  function togglePause() { if (G.phase === 'day' || G.phase === 'night') G.paused = !G.paused; }
+  function toggleMute() { TD.muted = !TD.muted; TD.save.mute = TD.muted; TD.persist(); $('muteBtn').style.opacity = TD.muted ? 0.4 : 1; }
+
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (e.target && e.target.tagName === 'INPUT' && k !== ' ') return;
+    TD.keys[k] = true;
+    if (e.repeat) return;
+    const playing = G.phase === 'day' || G.phase === 'night';
+    if (k === 'escape') { if (overlay.classList.contains('show') && playing) hideOverlay(); else if (G.placing) G.placing = null; else select(null); return; }
+    if (!playing || overlay.classList.contains('show')) return;
+    if (k === ' ') { e.preventDefault(); TD.startNight(); }
+    else if (k === 'q') TD.rally();
+    else if (k === 'f') cycleSpeed();
+    else if (k === 'p') togglePause();
+    else if (k === 'm') toggleMute();
+    else if (k >= '1' && k <= '6') choose(TD.BUILD_ORDER[+k - 1]);
+    else if (G.selected && k === 'z') TD.upgrade(G.selected, 0);
+    else if (G.selected && k === 'x') TD.upgrade(G.selected, 1);
+    else if (G.selected && !G.selected.castle && (k === 'backspace' || k === 'delete')) TD.sell(G.selected);
+    else if (G.selected && !G.selected.castle && !G.selected.def.econ && k === 'tab') {
+      e.preventDefault(); const m = ['first', 'last', 'strong', 'close']; G.selected.mode = m[(m.indexOf(G.selected.mode) + 1) % 4]; G.uiDirty = true;
+    }
+    if (k.startsWith('arrow')) e.preventDefault();
+  });
+  window.addEventListener('keyup', e => { TD.keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('blur', () => { TD.keys = {}; });
+
+  $('startBtn').onclick = () => TD.startNight();
+  $('rallyBtn').onclick = () => TD.rally();
+  $('speedBtn').onclick = cycleSpeed;
+  $('pauseBtn').onclick = togglePause;
+  $('muteBtn').onclick = toggleMute;
+  $('helpBtn').onclick = () => showHelp();
+  $('menuBtn').onclick = () => { if (G.night === 0 && !G.towers.length || confirm('Leave this realm? Progress in it will be lost.')) showMenu(); };
+  $('auto').onchange = e => { G.auto = e.target.checked; G.autoT = 1.5; e.target.blur(); };
+
+  // -------------------------------------------------------------- screens
+  function show(node, solid) {
+    overlay.innerHTML = ''; overlay.appendChild(node);
+    overlay.classList.add('show'); overlay.classList.toggle('solid', !!solid);
+    G.overlayPause = true;
+  }
+  function hideOverlay() { overlay.classList.remove('show'); G.overlayPause = false; }
+
+  function mapThumb(map) {
+    return icon(x => {
+      const th = TD.THEMES[map.theme], s = 208 / W;
+      x.fillStyle = th.ground; x.fillRect(0, 0, 208, 117);
+      x.lineCap = 'round'; x.lineJoin = 'round';
+      [[11, th.edge], [8, th.road]].forEach(([w, col]) => {
+        x.lineWidth = w; x.strokeStyle = col;
+        map.paths.forEach(p => { x.beginPath(); p.forEach((q, i) => (i ? x.lineTo(q[0] * s, q[1] * s) : x.moveTo(q[0] * s, q[1] * s))); x.stroke(); });
+      });
+      x.fillStyle = '#d9d2c1'; x.fillRect(map.castle.x * s - 9, map.castle.y * s - 8, 18, 14);
+      x.fillStyle = '#3b5fa8'; x.beginPath(); x.moveTo(map.castle.x * s - 11, map.castle.y * s - 8); x.lineTo(map.castle.x * s, map.castle.y * s - 19); x.lineTo(map.castle.x * s + 11, map.castle.y * s - 8); x.fill();
+    }, 208, 117);
+  }
+
+  function showMenu() {
+    G.phase = 'menu'; G.selected = null; G.placing = null; G.paused = false;
+    const s = el('div', 'sheet');
+    s.appendChild(el('h1', 'title', 'NIGHT<span>WATCH</span>'));
+    s.appendChild(el('div', 'tag', 'Build by day. Ride out and hold the line by night.'));
+    const maps = el('div', 'maps');
+    TD.MAPS.forEach((m, i) => {
+      const locked = i > 0 && !(TD.save.stars[TD.MAPS[i - 1].id] > 0);
+      const b = el('button', 'map' + (locked ? ' locked' : ''));
+      b.appendChild(mapThumb(m));
+      b.appendChild(el('b', '', m.name));
+      b.appendChild(el('small', '', locked ? 'Clear ' + TD.MAPS[i - 1].name + ' to unlock.' : m.desc));
+      b.appendChild(el('div', 'row', '<span>' + m.nights + ' nights · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + stars(TD.save.stars[m.id] || 0)));
+      if (!locked) b.onclick = () => { TD.sfx('click'); showPerks(i); };
+      maps.appendChild(b);
+    });
+    s.appendChild(maps);
+    const links = el('div', 'links');
+    const hb = el('button', 'btn', 'How to play'); hb.onclick = () => showHelp(true); links.appendChild(hb);
+    const a = el('a', 'btn', 'Play the classic version'); a.href = 'legacy/classic.html'; links.appendChild(a);
+    s.appendChild(links);
+    show(s, true);
+  }
+
+  function showPerks(idx) {
+    const map = TD.MAPS[idx], rnd = TD.rng((Date.now() & 0xffff) + idx);
+    const pool = TD.PERKS.slice(), picks = [];
+    while (picks.length < 3) picks.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+    const s = el('div', 'sheet');
+    s.appendChild(el('h2', '', map.name));
+    s.appendChild(el('p', '', 'Choose one boon to carry into this realm.'));
+    const row = el('div', 'perks');
+    picks.forEach(p => {
+      const b = el('button', 'perk', '<b>' + p.name + '</b><span>' + p.desc + '</span>');
+      b.onclick = () => { hideOverlay(); TD.startMap(idx, p.id); TD.sfx('upgrade'); if (!TD.save.seenHelp) { TD.save.seenHelp = true; TD.persist(); showHelp(); } };
+      row.appendChild(b);
+    });
+    s.appendChild(row);
+    const links = el('div', 'links'); const back = el('button', 'btn', 'Back'); back.onclick = showMenu; links.appendChild(back); s.appendChild(links);
+    show(s, true);
+  }
+
+  function showEnd() {
+    const won = G.phase === 'won', s = el('div', 'sheet card-sheet');
+    s.appendChild(el('h2', won ? 'win' : 'lose', won ? 'The realm is safe' : 'The keep has fallen'));
+    if (won) s.appendChild(el('div', 'bigstars', stars(G.stars)));
+    s.appendChild(el('p', '', (won ? G.map.name + ' held for ' + G.map.nights + ' nights' : 'You held ' + G.map.name + ' for ' + G.night + ' of ' + G.map.nights + ' nights') + ' · ' + G.kills + ' enemies defeated'));
+    const links = el('div', 'links');
+    const next = TD.MAPS[G.mapIdx + 1];
+    if (won && next) { const b = el('button', 'btn primary', 'Next realm: ' + next.name); b.onclick = () => showPerks(G.mapIdx + 1); links.appendChild(b); }
+    const r = el('button', 'btn' + (won && next ? '' : ' primary'), won ? 'Play again' : 'Try again'); r.onclick = () => showPerks(G.mapIdx); links.appendChild(r);
+    const m = el('button', 'btn', 'Realm select'); m.onclick = showMenu; links.appendChild(m);
+    s.appendChild(links);
+    show(s, false);
+  }
+  TD.onEnd = () => setTimeout(showEnd, 900);
+  TD.onMapStart = () => { for (const k in cache) delete cache[k]; $('auto').checked = !!G.auto; };
+
+  function showHelp(fromMenu) {
+    const s = el('div', 'sheet card-sheet help');
+    s.appendChild(el('h2', '', 'How to play'));
+    const left = el('div');
+    left.innerHTML =
+      '<h4>The loop</h4><ul><li><b>Day:</b> spend gold on towers and upgrades. Banners at each road show what is coming.</li>' +
+      '<li><b>Night:</b> enemies march on your keep. Survive every night to win the realm.</li>' +
+      '<li><b>Dawn:</b> collect a bounty plus income from every farm.</li></ul>' +
+      '<h4>Your hero</h4><ul><li>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the ground.</li>' +
+      '<li>The hero fights anything nearby, reveals cloaked enemies and buffs towers inside the aura.</li>' +
+      '<li><kbd>Q</kbd> Rally: buffed towers fire 50% faster for 6 seconds.</li></ul>' +
+      '<h4>Towers</h4><ul><li><kbd>1</kbd>–<kbd>6</kbd> pick a building, click to place. Hold <kbd>Shift</kbd> to place several.</li>' +
+      '<li>Click a tower to upgrade. Each has two paths — only one can reach tier 3.</li>' +
+      '<li><kbd>Z</kbd>/<kbd>X</kbd> upgrade, <kbd>Tab</kbd> targeting, <kbd>Del</kbd> sell. Click the keep to upgrade it and your hero.</li>' +
+      '<li><kbd>Space</kbd> start night · <kbd>F</kbd> speed · <kbd>P</kbd> pause</li></ul>';
+    s.appendChild(left);
+    const right = el('div');
+    right.appendChild(el('h4', '', 'Know your enemy'));
+    const foes = el('div', 'foes');
+    ['goblin', 'scout', 'orc', 'wyvern', 'shaman', 'wraith', 'ogre', 'demon'].forEach(t => {
+      const def = TD.ENEMIES[t], f = el('div', 'foe');
+      f.appendChild(icon(x => { x.translate(17, 17); const k = Math.min(1, 11 / def.r); x.scale(k, k); TD.drawEnemy(x, t, def.r, 0); }, 34));
+      f.appendChild(el('div', '', '<b>' + def.name + '</b> <span>— ' + def.tip + '</span>'));
+      foes.appendChild(f);
+    });
+    right.appendChild(foes);
+    s.appendChild(right);
+    const foot = el('div', 'foot'); const ok = el('button', 'btn primary', fromMenu ? 'Back' : 'Got it');
+    ok.onclick = () => (fromMenu ? showMenu() : hideOverlay()); foot.appendChild(ok); s.appendChild(foot);
+    show(s, !!fromMenu);
+  }
+
+  // ------------------------------------------------------------ main loop
+  let last = performance.now(), acc = 0;
+  function frame(now) {
+    const real = Math.min(0.1, (now - last) / 1000); last = now;
+    const playing = G.phase === 'day' || G.phase === 'night';
+    if (playing && !G.paused && !G.overlayPause) {
+      acc += real * (G.speed || 1);
+      let n = 0;
+      while (acc >= 1 / 60 && n++ < 12) { TD.step(1 / 60); acc -= 1 / 60; }
+      if (n >= 12) acc = 0;
+    } else if (G.map && (G.phase === 'won' || G.phase === 'lost')) {
+      // let effects settle behind the end screen
+      for (const f of G.fx) f.t += real; G.fx = G.fx.filter(f => f.t < f.life);
+    }
+    TD.render();
+    sync();
+    requestAnimationFrame(frame);
+  }
+
+  resize();
+  TD.initRender(canvas);
+  buildCards();
+  $('muteBtn').style.opacity = TD.muted ? 0.4 : 1;
+  showMenu();
+  requestAnimationFrame(frame);
+})();
