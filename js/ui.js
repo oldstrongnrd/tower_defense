@@ -253,8 +253,11 @@
     const hb = el('button', 'btn', 'How to play'); hb.onclick = () => showHelp(true); links.appendChild(hb);
     const a = el('a', 'btn', 'Play the classic version'); a.href = 'legacy/classic.html'; links.appendChild(a);
     s.appendChild(links);
+    if (TD.cloud && TD.cloud.available) { const c = el('div', 'cloud'); TD.cloud.mount(c); s.appendChild(c); }
     show(s, true);
   }
+  // Redraw the menu when sign-in state or the synced save changes.
+  TD.onCloudChange = () => { $('muteBtn').style.opacity = TD.muted ? 0.4 : 1; if (G.phase === 'menu' && !overlay.querySelector('.help')) showMenu(); };
 
   function showPerks(idx) {
     const map = TD.MAPS[idx], rnd = TD.rng((Date.now() & 0xffff) + idx);

@@ -156,3 +156,9 @@ kbd { font: 600 11px system-ui, sans-serif; background: rgba(255, 255, 255, 0.14
 .foe b { color: var(--cream); }
 .foe span { color: #cfc8b4; }
 .help .foot { grid-column: 1 / -1; text-align: center; margin-top: 12px; }
+
+/* Google sign-in row on the realm select screen */
+.cloud { margin-top: 16px; min-height: 34px; display: flex; gap: 12px; justify-content: center; align-items: center; font-size: 13px; color: rgba(255, 255, 255, 0.65); }
+.cloud .cloud-on { color: var(--gold); }
+.cloud .gsi { color-scheme: light; height: 32px; }
+.btn.small { height: 30px; padding: 0 14px; font-size: 13px; border-radius: 9px; }
