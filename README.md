@@ -52,7 +52,8 @@ browser. **Winterfest**, a snowy Christmas bonus realm, is open from the start a
 ends: it begins with one road, opens another every 5 nights up to five, and the
 enemies keep getting stronger. Every 10 nights Krampus, who freezes your towers,
 raids the keep, a little stronger each time and with a bigger escort. A solid
-defence should last about 30 nights; from night 25 enemies toughen quickly. The
+defence should last 50 to 75 nights on Normal; from night 35 enemies toughen
+every night, and a night that drags on enrages the horde (no slowing or knock-back). The
 keep always falls in the end, so the ending celebrates the stand: nights held,
 raids repelled and a title (Snow Scout up to Legend of Winterfest). The number
 of nights you survive is your high score, kept separately for each difficulty.
