@@ -7,7 +7,7 @@
   const C = TD.cloud = { available: false, signedIn: false, busy: false, error: '' };
   let clientId = null, gsiReady = false, synced = '', timer = 0;
 
-  const snapshot = () => JSON.stringify({ stars: TD.save.stars, mute: !!TD.save.mute, seenHelp: !!TD.save.seenHelp });
+  const snapshot = () => JSON.stringify({ stars: TD.save.stars, best: TD.save.best || {}, mute: !!TD.save.mute, seenHelp: !!TD.save.seenHelp });
   const changed = () => { if (TD.onCloudChange) TD.onCloudChange(); };
 
   function api(method, path, body, keepalive) {
@@ -21,6 +21,7 @@
   // Take the account's save as the truth: the server has already merged in ours.
   function adopt(save) {
     TD.save.stars = Object.assign({}, save.stars);
+    TD.save.best = Object.assign({}, save.best);
     TD.save.mute = !!save.mute; TD.save.seenHelp = !!save.seenHelp;
     TD.muted = TD.save.mute;
     synced = snapshot();
@@ -60,7 +61,7 @@
     const done = () => {
       // Back to a fresh guest, so the next person on this browser does not inherit the account's stars.
       C.signedIn = false; synced = '';
-      TD.save.stars = {}; localPersist();
+      TD.save.stars = {}; TD.save.best = {}; localPersist();
       try { window.google.accounts.id.disableAutoSelect(); } catch (e) { /* ignore */ }
       changed();
     };
@@ -102,10 +103,9 @@
       if (r.data.signedIn) {
         // Fold in anything earned in this browser since the last sync, and send it if it is new.
         C.signedIn = true;
-        const remote = r.data.save, mine = TD.save.stars, stars = Object.assign({}, remote.stars);
-        Object.keys(mine).forEach(k => { stars[k] = Math.max(stars[k] || 0, mine[k] || 0); });
-        adopt({ stars, mute: remote.mute, seenHelp: remote.seenHelp || TD.save.seenHelp });
-        synced = JSON.stringify({ stars: remote.stars, mute: !!remote.mute, seenHelp: !!remote.seenHelp });
+        const remote = r.data.save, best = (a, b) => { const o = Object.assign({}, a); Object.keys(b || {}).forEach(k => { o[k] = Math.max(o[k] || 0, b[k] || 0); }); return o; };
+        adopt({ stars: best(remote.stars, TD.save.stars), best: best(remote.best, TD.save.best), mute: remote.mute, seenHelp: remote.seenHelp || TD.save.seenHelp });
+        synced = JSON.stringify({ stars: remote.stars, best: remote.best || {}, mute: !!remote.mute, seenHelp: !!remote.seenHelp });
         push();
       }
       loadGoogle(); changed();

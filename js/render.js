@@ -406,6 +406,12 @@
     const boxes = [];
     G.paths.forEach((p, pi) => {
       const a = TD.entryOf(p);
+      if (!p.air && !wave.roads.includes(pi)) { // road not open yet
+        c.font = '600 12px system-ui,sans-serif'; c.textAlign = 'center';
+        const txt = 'Opens night ' + p.opens, tw = c.measureText(txt).width + 18;
+        rr(c, a.x - tw / 2, a.y - 12, tw, 24, 8, 'rgba(22,26,40,0.7)'); c.fillStyle = '#c9c4b0'; c.fillText(txt, a.x, a.y + 4);
+        return;
+      }
       if (!p.air && wave.roads.includes(pi)) { // road under attack tonight: marching dashes toward the keep
         c.setLineDash([10, 16]); c.lineDashOffset = -G.time * 40; c.lineWidth = 4; c.lineCap = 'round';
         c.strokeStyle = 'rgba(255,107,90,' + (0.55 + Math.sin(G.time * 4) * 0.2) + ')';

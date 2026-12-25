@@ -40,16 +40,18 @@ mini-bosses — and a boss on the last night of each realm: the Giant Robot,
 Mountain Dragon, Dungeon Lich and Spider Queen.
 
 ### Realms
-Shepherd's Lane (an introduction with a single road) → Greenfield (4 roads) → Mountain Pass (5) → Dark Dungeon (6) → Castle Siege (7).
-The keep sits near the middle and roads close in from the west, east, north
-and south. The attack takes a different road every night: one road at a time at
-first, then more at once as the nights go on, until the final night uses them
-all. By day, tonight's roads are marked with red dashes and the dawn banner
+Shepherd's Lane (one road) → Greenfield (one road, a second opens halfway) →
+Mountain Pass (two, then three) → Dark Dungeon (three, then four) → Castle Siege
+(four, then five). Each realm starts with all but its last road; the last one
+opens halfway through, announced at dawn with a war chest of bonus gold.
+By day, tonight's roads are marked with red dashes and the dawn banner
 names the directions. Flying enemies ignore the roads and
 follow their own flight lines (shown in purple during the day). Pick one of
 three random boons before each realm. Stars and unlocks are saved in your
-browser. **Winterfest**, a snowy Christmas bonus realm where Krampus freezes your
-towers, is open from the start.
+browser. **Winterfest**, a snowy Christmas bonus realm, is open from the start and never
+ends: it begins with one road, opens another every 5 nights up to five, and the
+enemies keep getting stronger. Krampus, who freezes your towers, returns every
+10 nights. The number of nights you survive is your high score.
 
 ## Controls
 
@@ -90,7 +92,7 @@ On Cloudflare, the game can offer "Sign in with Google" so a player's stars foll
 any device. Signing in is optional; guests keep playing with browser saves. Until the steps
 below are done, the sign-in row simply does not appear.
 
-What is stored: one small record per player (stars per realm, sound setting, whether the
+What is stored: one small record per player (stars per realm, the Winterfest high score, sound setting, whether the
 help screen was seen), keyed by their Google account ID. No name or email is stored.
 
 ### 1. Deploy the game as a Cloudflare Worker

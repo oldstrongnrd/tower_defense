@@ -166,3 +166,7 @@ kbd { font: 600 11px system-ui, sans-serif; background: rgba(255, 255, 255, 0.14
 .btn.small { height: 30px; padding: 0 14px; font-size: 13px; border-radius: 9px; }
 .cloud .cloud-link { color: rgba(255, 255, 255, 0.5); }
 .cloud .cloud-link:hover { color: var(--cream); }
+.map .row .best { color: var(--gold); font-weight: 700; }
+.score { margin: 6px 0 2px; }
+.score b { display: block; font: 700 72px Georgia, serif; color: var(--gold); line-height: 1; }
+.score span { color: var(--muted); font-size: 15px; }
