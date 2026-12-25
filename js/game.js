@@ -47,6 +47,9 @@
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, dx, dy };
   }
   TD.posAt = posAt;
+  TD.sideOf = function (path) { const q = path.pts[0]; return q.x < 0 ? 'west' : q.x > W ? 'east' : q.y < 0 ? 'north' : 'south'; };
+  // first point of a path that is comfortably on screen (for markers and previews)
+  TD.entryOf = function (path) { for (let i = 0; i < path.pts.length; i += 3) { const q = path.pts[i]; if (q.x > 50 && q.x < W - 50 && q.y > 100 && q.y < H - 150) return q; } return path.pts[path.pts.length - 1]; };
 
   // ---------------------------------------------------------------- stats
   function calcStats(t) {
@@ -69,13 +72,14 @@
     const map = TD.MAPS[idx];
     Object.assign(G, {
       mapIdx: idx, map, perk: perk || null,
-      paths: map.paths.map(w => buildPath(w.map(p => ({ x: p[0], y: p[1] })))),
+      paths: map.paths.concat(map.air || []).map((w, i) => Object.assign(buildPath(w.map(p => ({ x: p[0], y: p[1] }))), { air: i >= map.paths.length, opens: map.opens[i] || 1 })),
       phase: 'day', night: 0, gold: map.gold + (perk === 'treasury' ? 120 : 0),
       towers: [], enemies: [], projs: [], fx: [], floaters: [], zones: [], queue: [],
       time: 0, nightT: 0, dark: 0, selected: null, placing: null, paused: false,
       kills: 0, shake: 0, banner: null, uiDirty: true, autoT: 0, stars: 0, incomeLast: 0,
     });
     G.speed = G.speed || 1;
+    G.roads = G.paths.filter(p => !p.air);
     G.castle = { castle: true, type: 'castle', def: TD.CASTLE, x: map.castle.x, y: map.castle.y, tiers: [0, 0], cd: 0, dealt: 0, kills: 0, spent: 0, mode: 'first', angle: 0 };
     calcStats(G.castle);
     G.maxLives = map.lives + (perk === 'walls' ? 8 : 0);
@@ -120,7 +124,9 @@
     G.gold += income; G.incomeLast = income;
     G.next = TD.genWave(G.map, G.night + 1);
     G.autoT = 2.5; G.uiDirty = true;
-    setBanner('Dawn', 'Night ' + G.night + ' survived  ·  +' + income + ' gold');
+    const nr = G.next.newRoad;
+    if (nr > 0) { G.gold += 120; setBanner('A new road has opened', 'Enemies will also come from the ' + TD.sideOf(G.paths[nr]) + ' tonight  ·  +' + (income + 120) + ' gold with war chest', true); }
+    else setBanner('Dawn', 'Night ' + G.night + ' survived  ·  +' + income + ' gold');
     TD.sfx('dawn');
   }
 
@@ -148,7 +154,7 @@
     if (x < 28 || x > W - 28 || y < 76 || y > H - 112) return false;
     if (Math.hypot(x - G.castle.x, y - G.castle.y) < 84) return false;
     for (const t of G.towers) if (Math.hypot(x - t.x, y - t.y) < 46) return false;
-    for (const p of G.paths) for (let i = 0; i < p.pts.length; i += 2) {
+    for (const p of G.roads) for (let i = 0; i < p.pts.length; i += 2) {
       const q = p.pts[i];
       if (Math.abs(q.x - x) < 40 && Math.abs(q.y - y) < 40 && Math.hypot(q.x - x, q.y - y) < 39) return false;
     }
@@ -229,7 +235,7 @@
     const hp = def.hp * (G.hpMul || 1);
     const e = {
       type, def, path: pathIdx, d: d || 0, off: off != null ? off : (Math.random() * 2 - 1) * (def.boss ? 0 : 11),
-      hp, maxHp: hp, speed: def.speed * (0.94 + Math.random() * 0.12), r: def.r, armor: def.armor || 0, ward: def.ward || 0,
+      hp, maxHp: hp, speed: def.speed * (G.map.pace || 1) * (0.94 + Math.random() * 0.12), r: def.r, armor: def.armor || 0, ward: def.ward || 0,
       flying: !!def.flying, cloak: !!def.cloak, alive: true, slowT: 0, slowF: 0, burnT: 0, burnDps: 0, poisonT: 0, poisonDps: 0,
       stunT: 0, hasteT: 0, abT: 2 + Math.random() * 2, hitT: 0, x: 0, y: 0, dx: 1, dy: 0, rem: 0, born: G.time, revealed: false,
     };

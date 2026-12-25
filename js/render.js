@@ -44,11 +44,11 @@
     }
     const stroke = (w, col) => {
       c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = w; c.strokeStyle = col;
-      G.paths.forEach(p => { c.beginPath(); p.pts.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.stroke(); });
+      G.roads.forEach(p => { c.beginPath(); p.pts.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.stroke(); });
     };
     stroke(64, 'rgba(0,0,0,0.10)'); stroke(56, th.edge); stroke(46, th.road);
     // road texture: pebbles
-    G.paths.forEach(p => {
+    G.roads.forEach(p => {
       for (let i = 6; i < p.pts.length; i += 7) {
         const q = p.pts[i];
         ell(c, q.x + (rnd() - 0.5) * 30, q.y + (rnd() - 0.5) * 30, 2 + rnd() * 3, 1.5 + rnd() * 2, 'rgba(0,0,0,0.08)');
@@ -57,7 +57,7 @@
     // decorations away from roads and the keep
     const free = (x, y, m) => {
       if (Math.hypot(x - map.castle.x, y - map.castle.y) < 110) return false;
-      for (const p of G.paths) for (let i = 0; i < p.pts.length; i += 3) if (Math.hypot(p.pts[i].x - x, p.pts[i].y - y) < m) return false;
+      for (const p of G.roads) for (let i = 0; i < p.pts.length; i += 3) if (Math.hypot(p.pts[i].x - x, p.pts[i].y - y) < m) return false;
       return true;
     };
     const decor = [];
@@ -372,14 +372,31 @@
   // --------------------------------------------------------- wave preview
   function drawPreview(c) {
     const wave = G.next; if (!wave) return;
+    const boxes = [];
     G.paths.forEach((p, pi) => {
+      const a = TD.entryOf(p);
+      if (!p.air && p.opens > G.night + 1) { // road not in use yet
+        c.font = '600 12px system-ui,sans-serif'; c.textAlign = 'center';
+        const txt = 'Opens night ' + p.opens, tw = c.measureText(txt).width + 18;
+        rr(c, a.x - tw / 2, a.y - 12, tw, 24, 8, 'rgba(22,26,40,0.7)'); c.fillStyle = '#c9c4b0'; c.fillText(txt, a.x, a.y + 4);
+        return;
+      }
       const counts = {};
       wave.groups.forEach(g => { if (g.path === pi) counts[g.type] = (counts[g.type] || 0) + g.count; });
       const types = Object.keys(counts); if (!types.length) return;
-      const a = p.pts[0].x < 0 ? p.pts[Math.min(p.pts.length - 1, 22)] : p.pts[0].x > W ? p.pts[Math.min(p.pts.length - 1, 22)] : p.pts[0];
-      const left = a.x < W / 2, w = 22 + types.length * 62, x = left ? 14 : W - w - 14, y = Math.max(70, Math.min(H - 150, a.y - 74));
-      rr(c, x, y, w, 42, 10, 'rgba(22,26,40,0.88)');
-      poly(c, [x + (left ? 18 : w - 18) - 8, y + 41, x + (left ? 18 : w - 18), y + 52, x + (left ? 18 : w - 18) + 8, y + 41], 'rgba(22,26,40,0.88)');
+      if (p.air) { // flight line
+        const e = p.pts[p.pts.length - 1];
+        c.setLineDash([6, 10]); c.lineDashOffset = -G.time * 30; c.lineWidth = 3; c.strokeStyle = 'rgba(170,130,230,0.75)';
+        c.beginPath(); for (let i = 0; i < p.pts.length; i += 4) c.lineTo(p.pts[i].x, p.pts[i].y); c.lineTo(e.x, e.y); c.stroke(); c.setLineDash([]);
+      }
+      const fresh = pi === wave.newRoad, w = 22 + types.length * 62;
+      let x = Math.max(14, Math.min(W - w - 14, a.x - w / 2)), y = Math.max(70, Math.min(H - 160, a.y - 62));
+      for (const o of boxes) if (x < o.x + o.w + 6 && x + w + 6 > o.x && Math.abs(y - o.y) < 48) y = o.y + 50;
+      boxes.push({ x, y, w });
+      c.strokeStyle = 'rgba(22,26,40,0.88)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + w / 2, y + 21); c.lineTo(a.x, a.y); c.stroke();
+      circle(c, a.x, a.y, 6, p.air ? '#aa82e6' : '#ff6b5a');
+      rr(c, x, y, w, 42, 10, 'rgba(22,26,40,0.9)');
+      if (fresh || p.air) { c.strokeStyle = p.air ? 'rgba(170,130,230,0.9)' : 'rgba(255,107,90,' + (0.6 + Math.sin(G.time * 6) * 0.4) + ')'; c.lineWidth = 2.5; c.beginPath(); c.roundRect(x, y, w, 42, 10); c.stroke(); }
       types.forEach((t, i) => {
         const def = TD.ENEMIES[t], cx = x + 26 + i * 62, sc = Math.min(1, 11 / def.r);
         c.save(); c.translate(cx, y + 21); c.scale(sc, sc); TD.drawEnemy(c, t, def.r, 0); c.restore();
@@ -387,6 +404,19 @@
         c.fillText('×' + counts[t], cx + 17, y + 26);
       });
     });
+  }
+
+  // pulsing arrows where enemies are still due to enter tonight
+  function drawEntries(c) {
+    const seen = {};
+    for (const q of G.queue) {
+      if (seen[q.path]) continue; seen[q.path] = 1;
+      const p = G.paths[q.path], a = TD.entryOf(p), i = p.pts.indexOf(a), b = p.pts[Math.min(p.pts.length - 1, i + 3)];
+      const ang = Math.atan2(b.y - a.y, b.x - a.x), k = 0.6 + Math.sin(G.time * 7) * 0.4;
+      c.save(); c.translate(a.x, a.y - (p.air ? 16 : 0)); c.rotate(ang); c.globalAlpha = k;
+      for (let j = 0; j < 2; j++) poly(c, [-14 + j * 13, -11, -1 + j * 13, 0, -14 + j * 13, 11, -9 + j * 13, 0], p.air ? '#c9a8ff' : '#ff6b5a');
+      c.restore(); c.globalAlpha = 1;
+    }
   }
 
   // ---------------------------------------------------------------- frame
@@ -475,7 +505,7 @@
     }
     c.globalAlpha = 1;
 
-    if (G.phase === 'day') drawPreview(c);
+    if (G.phase === 'day') drawPreview(c); else if (G.phase === 'night') drawEntries(c);
 
     if (G.banner) {
       const b = G.banner, a = Math.min(1, b.t * 2, (3.2 - b.t) * 4);

@@ -244,7 +244,7 @@
       b.appendChild(m.bonus && locked ? giftThumb() : mapThumb(m));
       b.appendChild(el('b', '', m.bonus && locked ? '? ? ?' : m.name));
       b.appendChild(el('small', '', locked ? (m.bonus ? 'Clear all four realms to unwrap a festive bonus realm.' : 'Clear ' + TD.MAPS[i - 1].name + ' to unlock.') : m.desc));
-      b.appendChild(el('div', 'row', '<span>' + m.nights + ' nights · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + stars(TD.save.stars[m.id] || 0)));
+      b.appendChild(el('div', 'row', '<span>' + m.nights + ' nights · ' + m.paths.length + ' roads</span>' + stars(TD.save.stars[m.id] || 0)));
       if (!locked) b.onclick = () => { TD.sfx('click'); showPerks(i); };
       maps.appendChild(b);
     });
@@ -298,6 +298,7 @@
     left.innerHTML =
       '<h4>The loop</h4><ul><li><b>Day:</b> spend gold on towers and upgrades. Banners at each road show what is coming.</li>' +
       '<li><b>Night:</b> enemies march on your keep. Survive every night to win the realm.</li>' +
+      '<li><b>Watch every side:</b> new roads open as the nights go on, and flyers ignore roads — they follow the purple flight lines.</li>' +
       '<li><b>Dawn:</b> collect a bounty plus income from every farm.</li></ul>' +
       '<h4>Your hero</h4><ul><li>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the ground.</li>' +
       '<li>The hero fights anything nearby, reveals cloaked enemies and buffs towers inside the aura.</li>' +
