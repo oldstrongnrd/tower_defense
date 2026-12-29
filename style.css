@@ -114,7 +114,7 @@ kbd { font: 600 11px system-ui, sans-serif; background: rgba(255, 255, 255, 0.14
 .title span { color: var(--gold); }
 .tag { color: var(--muted); font-size: 17px; margin: 6px 0 30px; }
 .maps { display: flex; gap: 12px; justify-content: center; }
-.map { width: 190px; background: var(--panel); border-radius: 16px; padding: 10px 10px 14px; border: 2px solid transparent; text-align: left; transition: transform 0.1s; }
+.map { width: 190px; background: var(--panel); border-radius: 16px; padding: 10px 10px 14px; border: 2px solid transparent; text-align: left; transition: transform 0.1s; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
 .map:hover:not(.locked) { border-color: var(--gold); transform: translateY(-4px); }
 .map canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; display: block; margin-bottom: 10px; }
 .map b { font: 700 18px Georgia, serif; display: block; }
@@ -125,6 +125,7 @@ kbd { font: 600 11px system-ui, sans-serif; background: rgba(255, 255, 255, 0.14
 .stars { color: rgba(255, 255, 255, 0.2); font-size: 18px; letter-spacing: 2px; }
 .stars i { font-style: normal; }
 .stars i.on { color: var(--gold); }
+.map .saved { margin-top: 6px; color: var(--gold); font-size: 12px; font-weight: 700; }
 .map.locked { opacity: 0.45; cursor: default; }
 .map.bonus { border-color: rgba(217, 74, 74, 0.6); }
 .map.bonus.locked { opacity: 0.75; }

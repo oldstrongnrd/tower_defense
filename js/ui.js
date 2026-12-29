@@ -197,7 +197,13 @@
   $('pauseBtn').onclick = togglePause;
   $('muteBtn').onclick = toggleMute;
   $('helpBtn').onclick = () => showHelp();
-  $('menuBtn').onclick = () => { if (G.night === 0 && !G.towers.length || confirm('Leave this realm? Progress in it will be lost.')) showMenu(); };
+  // By day everything is saved, so leaving is free. At night the fighting so far would be lost.
+  $('menuBtn').onclick = () => {
+    if (G.phase === 'night' && !confirm('Leave now? You can continue later from the day before this night.')) return;
+    TD.saveRun(); TD.persist(); showMenu();
+  };
+  window.addEventListener('pagehide', () => TD.saveRun());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) TD.saveRun(); });
   $('auto').onchange = e => { G.auto = e.target.checked; G.autoT = 1.5; e.target.blur(); };
 
   // -------------------------------------------------------------- screens
@@ -244,11 +250,15 @@
       b.appendChild(el('small', '', locked ? 'Clear ' + TD.MAPS[i - 1].name + ' to unlock.' : m.desc));
       const best = (TD.save.best || {})[TD.bestKey(m)] || 0;
       b.appendChild(el('div', 'row', '<span>' + (m.endless ? 'Endless' : m.nights + ' nights') + ' · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + (m.endless ? '<span class="best">' + (best ? 'Best: ' + best + (best === 1 ? ' night' : ' nights') : 'No record') + '</span>' : stars(TD.save.stars[m.id] || 0))));
-      if (!locked) b.onclick = () => { TD.sfx('click'); showPerks(i); };
+      const run = TD.runs[m.id];
+      if (run && !locked) b.appendChild(el('div', 'saved', 'In progress · Day ' + (run.night + 1)));
+      if (!locked) b.onclick = () => { TD.sfx('click'); if (TD.runs[m.id]) showSaved(i); else showPerks(i); };
       maps.appendChild(b);
     });
     s.appendChild(maps);
     const links = el('div', 'links');
+    const latest = TD.MAPS.map((m, i) => i).filter(i => TD.runs[TD.MAPS[i].id]).sort((a, b) => TD.runs[TD.MAPS[b].id].at - TD.runs[TD.MAPS[a].id].at)[0];
+    if (latest != null) { const c = el('button', 'btn primary', 'Continue ' + TD.MAPS[latest].name + ' · Day ' + (TD.runs[TD.MAPS[latest].id].night + 1)); c.onclick = () => resume(latest); links.appendChild(c); }
     const hb = el('button', 'btn', 'How to play'); hb.onclick = () => showHelp(true); links.appendChild(hb);
     const a = el('a', 'btn', 'Play the classic version'); a.href = 'legacy/classic.html'; links.appendChild(a);
     s.appendChild(links);
@@ -257,6 +267,19 @@
   }
   // Redraw the menu when sign-in state or the synced save changes.
   TD.onCloudChange = () => { $('muteBtn').style.opacity = TD.muted ? 0.4 : 1; if (G.phase === 'menu' && !overlay.querySelector('.help')) showMenu(); };
+
+  function resume(idx) { if (TD.resumeRun(idx)) { hideOverlay(); TD.sfx('upgrade'); } else showMenu(); }
+
+  // A realm with an unfinished game: carry on with it, or start again.
+  function showSaved(idx) {
+    const map = TD.MAPS[idx], run = TD.runs[map.id], s = el('div', 'sheet');
+    s.appendChild(el('h2', '', map.name));
+    s.appendChild(el('p', '', 'You have a game in progress: Day ' + (run.night + 1) + ' on ' + (TD.DIFFS[run.diff] || TD.DIFFS.normal).name + ', with ' + run.lives + ' health and ' + Math.floor(run.gold) + ' gold.'));
+    const links = el('div', 'links');
+    [['Continue', 'btn primary', () => resume(idx)], ['Start over', 'btn', () => showPerks(idx)], ['Back', 'btn', showMenu]].forEach(([label, cls, go]) => { const b = el('button', cls, label); b.onclick = go; links.appendChild(b); });
+    s.appendChild(links);
+    show(s, true);
+  }
 
   function showPerks(idx) {
     const map = TD.MAPS[idx], rnd = TD.rng((Date.now() & 0xffff) + idx);
@@ -315,7 +338,7 @@
       '<h4>The loop</h4><ul><li><b>Day:</b> spend gold on towers and upgrades. Banners at each road show what is coming.</li>' +
       '<li><b>Night:</b> enemies march on your keep. Survive every night to win the realm.</li>' +
       '<li><b>Watch every side:</b> tonight\'s roads are marked in red by day. Most realms open one more road halfway through. Flyers ignore roads and follow the purple flight lines.</li>' +
-      '<li><b>Dawn:</b> collect a bounty plus income from every farm.</li></ul>' +
+      '<li><b>Dawn:</b> collect a bounty and farm income. Your game is saved.</li></ul>' +
       '<h4>Your hero</h4><ul><li>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the ground.</li>' +
       '<li>The hero fights anything nearby, reveals cloaked enemies and buffs towers inside the aura.</li>' +
       '<li><kbd>Q</kbd> Rally: buffed towers fire 50% faster for 6 seconds.</li></ul>' +
@@ -328,7 +351,7 @@
     const right = el('div');
     right.appendChild(el('h4', '', 'Know your enemy'));
     const foes = el('div', 'foes');
-    ['goblin', 'scout', 'orc', 'wyvern', 'shaman', 'wraith', 'ogre', 'demon'].forEach(t => {
+    ['goblin', 'scout', 'orc', 'wyvern', 'shaman', 'wraith', 'ogre', 'demon', 'robot', 'dragon', 'lich', 'queen', 'krampus'].forEach(t => {
       const def = TD.ENEMIES[t], f = el('div', 'foe');
       f.appendChild(icon(x => { x.translate(17, 17); const k = Math.min(1, 11 / def.r); x.scale(k, k); TD.drawEnemy(x, t, def.r, 0); }, 34));
       f.appendChild(el('div', '', '<b>' + def.name + '</b> <span>— ' + def.tip + '</span>'));

@@ -72,17 +72,17 @@
     cannon: {
       name: 'Crystal Cannon', cost: 160, key: '4',
       desc: 'Explosive shards shatter armour and hit groups. Cannot hit flyers.',
-      base: { dmg: 30, range: 140, rate: 1.8, type: 'explosive', air: false, proj: 'shell', splash: 50 },
+      base: { dmg: 45, range: 140, rate: 1.8, type: 'explosive', air: false, proj: 'shell', splash: 50 },
       paths: [
         { name: 'Shatter', ups: [
-          { name: 'Heavy Shards', cost: 140, desc: '+15 damage, wider blast', fn: s => { s.dmg += 15; s.splash = 68; } },
-          { name: 'Concussion', cost: 260, desc: 'Blasts stun enemies briefly', fn: s => { s.stun = 0.6; s.dmg += 10; } },
-          { name: 'Crystal Nova', cost: 720, desc: '150 damage in a huge radius', fn: s => { s.dmg = 150; s.splash = 100; s.stun = 0.9; s.nova = true; } },
+          { name: 'Heavy Shards', cost: 140, desc: '+22 damage, wider blast', fn: s => { s.dmg += 22; s.splash = 68; } },
+          { name: 'Concussion', cost: 260, desc: 'Blasts stun enemies briefly', fn: s => { s.stun = 0.6; s.dmg += 15; } },
+          { name: 'Crystal Nova', cost: 720, desc: '225 damage in a huge radius', fn: s => { s.dmg = 225; s.splash = 100; s.stun = 0.9; s.nova = true; } },
         ] },
         { name: 'Battery', ups: [
           { name: 'Rapid Loader', cost: 130, desc: 'Fires 25% faster', fn: s => { s.rate *= 0.75; } },
           { name: 'Flak Shards', cost: 200, desc: 'Can now hit flying enemies, +20 range', fn: s => { s.air = true; s.range += 20; } },
-          { name: 'Twin Barrels', cost: 620, desc: 'Fires twice as fast, +10 damage', fn: s => { s.rate *= 0.5; s.dmg += 10; s.twin = true; } },
+          { name: 'Twin Barrels', cost: 620, desc: 'Fires twice as fast, +15 damage', fn: s => { s.rate *= 0.5; s.dmg += 15; s.twin = true; } },
         ] },
       ],
     },
