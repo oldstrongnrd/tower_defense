@@ -9,7 +9,58 @@
   TD.save = { stars: {}, best: {}, mute: false, seenHelp: false, diff: 'normal' };
   try { Object.assign(TD.save, JSON.parse(localStorage.getItem('nightwatch') || '{}')); } catch (e) { /* ignore */ }
   TD.persist = function () { try { localStorage.setItem('nightwatch', JSON.stringify(TD.save)); } catch (e) { /* ignore */ } };
+  TD.persistLocal = TD.persist; // cloud.js wraps TD.persist to upload as well
   TD.muted = !!TD.save.mute;
+
+  // ------------------------------------------------------ games in progress
+  // One unfinished game per realm, kept in this browser only. It always holds a daytime state: the
+  // night's fighting is not saved, so continuing returns to the day before it.
+  const RUNS = 'nightwatch-runs';
+  TD.runs = {};
+  try { TD.runs = JSON.parse(localStorage.getItem(RUNS) || '{}') || {}; } catch (e) { /* ignore */ }
+  function storeRuns() { try { localStorage.setItem(RUNS, JSON.stringify(TD.runs)); } catch (e) { /* ignore */ } }
+  TD.clearRuns = function () { TD.runs = {}; storeRuns(); };
+  function clearRun() { delete TD.runs[G.map.id]; storeRuns(); }
+
+  TD.saveRun = function () {
+    if (G.phase !== 'day' || (!G.night && !G.towers.length && !G.castle.spent)) return;
+    const spot = u => ({ x: u.x, y: u.y });
+    TD.runs[G.map.id] = {
+      at: Date.now(), diff: G.diffKey, perk: G.perk, night: G.night, gold: G.gold, lives: G.lives, maxLives: G.maxLives,
+      kills: G.kills, raidsWon: G.raidsWon, prevBest: G.prevBest,
+      castle: { tiers: G.castle.tiers, dealt: G.castle.dealt, kills: G.castle.kills, spent: G.castle.spent },
+      hero: { x: G.hero.x, y: G.hero.y, dealt: G.hero.dealt, kills: G.hero.kills },
+      towers: G.towers.map(t => ({ type: t.type, x: t.x, y: t.y, tiers: t.tiers, mode: t.mode, dealt: t.dealt, kills: t.kills, spent: t.spent, turrets: t.turrets && t.turrets.map(spot) })),
+    };
+    storeRuns();
+  };
+
+  // Picks up the unfinished game in a realm. Returns false if there is none that can be read.
+  TD.resumeRun = function (idx) {
+    const r = TD.runs[TD.MAPS[idx].id];
+    if (!r) return false;
+    try {
+      if (TD.DIFFS[r.diff]) TD.save.diff = r.diff; // waves and records follow the difficulty it was started on
+      TD.startMap(idx, r.perk);
+      Object.assign(G, { night: r.night, gold: r.gold, lives: r.lives, maxLives: r.maxLives, kills: r.kills, raidsWon: r.raidsWon, prevBest: r.prevBest || 0 });
+      Object.assign(G.castle, r.castle, { tiers: r.castle.tiers.slice() });
+      calcStats(G.castle);
+      r.towers.forEach(o => {
+        if (!TD.TOWERS[o.type]) return;
+        const t = newTower(o.type, o.x, o.y, o.spent);
+        Object.assign(t, { tiers: o.tiers.slice(), mode: o.mode, dealt: o.dealt, kills: o.kills });
+        if (t.turrets) t.turrets = (o.turrets || []).map(u => newTurret(u.x, u.y));
+        calcStats(t);
+        G.towers.push(t);
+      });
+      Object.assign(G.hero, r.hero, { hp: heroMaxHp() });
+      G.next = TD.genWave(G.map, G.night + 1);
+      setBanner('Day ' + (G.night + 1), 'Welcome back  ·  ' + TD.threatText(G.next));
+      G.uiDirty = true;
+      TD.persist();
+      return true;
+    } catch (e) { G.phase = 'menu'; clearRun(); return false; }
+  };
 
   // ---------------------------------------------------------------- paths
   function buildPath(w) {
@@ -88,7 +139,9 @@
     G.roads = G.paths.filter(p => !p.air);
     G.castle = { castle: true, type: 'castle', def: TD.CASTLE, x: map.castle.x, y: map.castle.y, tiers: [0, 0], cd: 0, dealt: 0, kills: 0, spent: 0, mode: 'first', angle: 0 };
     calcStats(G.castle);
-    G.diff = TD.diff();
+    G.diff = TD.diff(); G.diffKey = TD.DIFFS[TD.save.diff] ? TD.save.diff : 'normal';
+    G.holdAuto = true; // auto-start waits until the player has started one night themselves
+    G.prevBest = map.endless ? (TD.save.best || {})[TD.bestKey(map)] || 0 : 0;
     G.maxLives = Math.round(map.lives * G.diff.lives) + (perk === 'walls' ? 8 : 0);
     G.lives = G.maxLives;
     const hx = Math.max(60, map.castle.x - 95), hy = map.castle.y + 10;
@@ -104,7 +157,9 @@
 
   TD.startNight = function () {
     if (G.phase !== 'day') return;
+    TD.saveRun();
     const wave = G.next;
+    G.holdAuto = false;
     G.phase = 'night'; G.nightT = 0; G.queue = []; G.hpMul = wave.hpMul; G.placing = G.placing; G.uiDirty = true;
     wave.groups.forEach(g => { for (let i = 0; i < g.count; i++) G.queue.push({ t: g.delay + i * g.gap, type: g.type, path: g.path, hpMul: g.hpMul }); });
     G.queue.sort((a, b) => a.t - b.t);
@@ -120,6 +175,7 @@
     if (h.down > 0) { h.down = 0; h.x = h.homeX; h.y = h.homeY; }
     h.hp = heroMaxHp();
     if (G.night >= G.map.nights) return win();
+    recordBest();
     G.phase = 'day';
     let income = Math.round((G.map.income + 10 * G.night) * G.diff.income), interest = 0;
     G.towers.forEach(t => {
@@ -134,11 +190,20 @@
     G.autoT = 2.5; G.uiDirty = true;
     if (G.next.fresh.length) { G.gold += 100; setBanner('A new road has opened', 'Enemies will also come from the ' + TD.sideOf(G.paths[G.next.fresh[0]]) + ' tonight  ·  +' + (income + 100) + ' gold with war chest', true); }
     else setBanner('Dawn', 'Night ' + G.night + ' survived  ·  +' + income + ' gold  ·  ' + TD.threatText(G.next), false);
+    TD.saveRun();
     TD.sfx('dawn');
   }
 
+  // High score in an endless realm: nights survived. Written every dawn, so leaving early still counts.
+  // Only this browser is written here; cloud.js sends it when the game ends or the player leaves.
+  function recordBest() {
+    if (!G.map.endless) return;
+    const best = (TD.save.best = TD.save.best || {}), key = TD.bestKey(G.map);
+    if (G.night > (best[key] || 0)) { best[key] = G.night; TD.persistLocal(); }
+  }
+
   function win() {
-    G.phase = 'won';
+    G.phase = 'won'; clearRun();
     G.stars = G.lives >= G.maxLives ? 3 : G.lives >= G.maxLives / 2 ? 2 : 1;
     G.firstClear = !TD.save.stars[G.map.id];
     TD.save.stars[G.map.id] = Math.max(TD.save.stars[G.map.id] || 0, G.stars);
@@ -146,12 +211,8 @@
     if (TD.onEnd) TD.onEnd();
   }
   function lose() {
-    G.phase = 'lost'; G.lives = 0; TD.sfx(G.map.endless ? 'finale' : 'lose');
-    if (G.map.endless) { // high score: nights survived
-      const best = (TD.save.best = TD.save.best || {}), key = TD.bestKey(G.map), old = best[key] || 0;
-      G.prevBest = old; G.newBest = G.night > old;
-      if (G.newBest) { best[key] = G.night; TD.persist(); }
-    }
+    G.phase = 'lost'; G.lives = 0; clearRun(); TD.sfx(G.map.endless ? 'finale' : 'lose');
+    if (G.map.endless) { G.newBest = G.night > G.prevBest; recordBest(); TD.persist(); }
     if (TD.onEnd) TD.onEnd();
   }
 
@@ -173,15 +234,24 @@
     return true;
   };
 
+  function newTower(type, x, y, spent) {
+    const t = { type, def: TD.TOWERS[type], x, y, tiers: [0, 0], cd: 0.2, mode: 'first', angle: -Math.PI / 2, dealt: 0, kills: 0, spent, recoil: 0, born: G.time };
+    if (type === 'builder') t.turrets = [];
+    return t;
+  }
+  const newTurret = (x, y) => ({ x, y, cd: 0.3, angle: -Math.PI / 2, born: G.time });
+
   TD.place = function (type, x, y) {
     const cost = TD.costOf(type);
     if (G.gold < cost || !TD.canPlace(x, y)) { TD.sfx('deny'); return null; }
     G.gold -= cost;
-    const t = { type, def: TD.TOWERS[type], x, y, tiers: [0, 0], cd: 0.2, mode: 'first', angle: -Math.PI / 2, dealt: 0, kills: 0, spent: cost, recoil: 0, born: G.time };
+    const t = newTower(type, x, y, cost);
     calcStats(t);
-    // a tower placed on a support turret replaces it; its workshop builds another elsewhere
-    for (const b of G.towers) if (b.turrets) b.turrets = b.turrets.filter(u => Math.hypot(u.x - x, u.y - y) >= 38);
-    if (type === 'builder') t.turrets = [];
+    // a tower placed on a support turret, or on the site of one being built, replaces it; its workshop builds another elsewhere
+    for (const b of G.towers) if (b.turrets) {
+      b.turrets = b.turrets.filter(u => Math.hypot(u.x - x, u.y - y) >= 38);
+      if (b.site && Math.hypot(b.site.x - x, b.site.y - y) < 38) b.site = null;
+    }
     G.towers.push(t);
     fx({ kind: 'ring', x, y, r: 40, life: 0.35, color: '#fff' });
     TD.sfx('build'); G.uiDirty = true;
@@ -272,7 +342,8 @@
     if (type === 'phys') dmg = Math.max(dmg * 0.15, dmg - e.armor * (1 - (ap || 0)));
     else if (type === 'magic') dmg *= 1 - e.ward;
     dmg = Math.min(dmg, e.hp);
-    e.hp -= dmg; e.hitT = 0.12;
+    e.hp -= dmg;
+    if (type !== 'true') e.hitT = 0.12; // no flash for burn and poison, which hurt every frame
     if (src) src.dealt += dmg;
     if (e.hp <= 0.001) kill(e, src);
     return dmg;
@@ -445,7 +516,7 @@
       if (t.site) {
         t.site.t += dt; t.recoil = 1;
         if (t.site.t >= s.buildT) {
-          t.turrets.push({ x: t.site.x, y: t.site.y, cd: 0.3, angle: -Math.PI / 2, born: G.time });
+          t.turrets.push(newTurret(t.site.x, t.site.y));
           fx({ kind: 'ring', x: t.site.x, y: t.site.y, r: 26, life: 0.35, color: '#ffd95a' }); TD.sfx('build');
           t.site = null; G.uiDirty = true;
         }
@@ -632,6 +703,7 @@
     for (const p of G.projs) updProj(p, dt);
     for (const z of G.zones) {
       z.t -= dt;
+      if (z.t <= 0) continue;
       for (const e of G.enemies) if (e.alive && !e.flying && Math.hypot(e.x - z.x, e.y - z.y) < z.r + e.r) hurt(e, z.dps * dt, 'true', z.src);
     }
     for (const f of G.fx) {
@@ -641,11 +713,11 @@
     for (const f of G.floaters) { f.t += dt; f.y -= 28 * dt; }
     if (G.enemies.some(e => !e.alive)) G.enemies = G.enemies.filter(e => e.alive);
     if (G.projs.some(p => p.dead)) G.projs = G.projs.filter(p => !p.dead);
-    if (G.zones.length && G.zones[0].t <= 0) G.zones = G.zones.filter(z => z.t > 0);
+    if (G.zones.some(z => z.t <= 0)) G.zones = G.zones.filter(z => z.t > 0);
     if (G.fx.length > 0 && G.fx.some(f => f.t >= f.life)) G.fx = G.fx.filter(f => f.t < f.life);
     if (G.floaters.length && G.floaters[0].t >= G.floaters[0].life) G.floaters = G.floaters.filter(f => f.t < f.life);
     if (G.fx.length > 500) G.fx.splice(0, G.fx.length - 500);
     if (G.phase === 'night' && !G.queue.length && !G.enemies.length) endNight();
-    else if (G.phase === 'day' && G.auto) { G.autoT -= dt; if (G.autoT <= 0) TD.startNight(); }
+    else if (G.phase === 'day' && G.auto && !G.holdAuto) { G.autoT -= dt; if (G.autoT <= 0) TD.startNight(); }
   };
 })();

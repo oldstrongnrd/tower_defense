@@ -12,7 +12,10 @@ in any browser. No build step, no dependencies.
 - **Day** — spend gold on towers, upgrades and farms. A banner at each road
   shows exactly what is coming tonight.
 - **Night** — enemies march on your keep. Survive every night to win the realm.
-- **Dawn** — collect a bounty plus income from every farm.
+- **Dawn** — collect a bounty plus income from every farm. Your game is saved.
+
+Leave or close the tab whenever you like: each realm keeps one game in progress in your
+browser, and the menu offers **Continue**. Leaving during a night returns you to the day before it.
 
 ### Your hero
 Move with `WASD` / arrow keys, or click the ground. The hero fights anything
@@ -143,8 +146,9 @@ Open the site: the realm select screen now shows a Google sign-in button under t
 
 - On first sign-in, progress already in the browser is merged into the account.
 - Stars never go down: each realm keeps the best result from any device.
-- A cloud save is written only when a realm is won or a setting changes.
-- Signing out returns that browser to a fresh guest; the account keeps its progress.
+- A cloud save is written when a realm is won or lost, when you leave one with a new high score, or when a setting changes.
+- Games in progress stay in the browser they were started in; they are not uploaded.
+- Signing out uploads anything new first, then returns that browser to a fresh guest. If the upload fails you stay signed in, so nothing is lost.
 - If the save limit is reached or the player is offline, the game keeps working from the browser save.
 
 ### Running it locally

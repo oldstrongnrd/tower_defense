@@ -28,21 +28,23 @@
     localPersist();
   }
 
+  // Resolves to true once the account holds everything this browser does.
   function push(keepalive) {
     clearTimeout(timer); timer = 0;
-    if (!C.signedIn || snapshot() === synced) return;
+    if (!C.signedIn || snapshot() === synced) return Promise.resolve(C.signedIn);
     const sent = snapshot();
-    api('PUT', 'save', { save: JSON.parse(sent) }, keepalive).then(r => {
-      if (r.ok) { synced = sent; C.error = ''; }
+    return api('PUT', 'save', { save: JSON.parse(sent) }, keepalive).then(r => {
+      if (r.ok) { synced = sent; C.error = ''; return true; }
       else if (r.status === 401) { C.signedIn = false; C.error = 'Signed out. Sign in again to keep saving.'; changed(); }
-    }).catch(() => { /* offline: the browser save still holds it, retried on the next change */ });
+      return false;
+    }).catch(() => false); // offline: the browser save still holds it, retried on the next change
   }
 
   // Every local save also schedules a cloud save, sent only if something changed.
   const localPersist = TD.persist;
   TD.persist = function () {
     localPersist();
-    if (C.signedIn && snapshot() !== synced && !timer) timer = setTimeout(push, 1500);
+    if (C.signedIn && snapshot() !== synced && !timer) timer = setTimeout(() => push(), 1500);
   };
   window.addEventListener('pagehide', () => push(true));
 
@@ -57,15 +59,17 @@
   }
 
   C.signOut = function () {
-    push();
+    // Only clear this browser once the account has everything, so an offline sign-out loses nothing.
+    const stay = () => { if (C.signedIn) C.error = 'Could not sign out safely. Check your connection and try again.'; changed(); };
     const done = () => {
       // Back to a fresh guest, so the next person on this browser does not inherit the account's stars.
-      C.signedIn = false; synced = '';
+      C.signedIn = false; C.error = ''; synced = '';
+      TD.clearRuns();
       TD.save.stars = {}; TD.save.best = {}; localPersist();
       try { window.google.accounts.id.disableAutoSelect(); } catch (e) { /* ignore */ }
       changed();
     };
-    api('POST', 'logout', {}).then(done, done);
+    push().then(saved => (saved ? api('POST', 'logout', {}).then(r => (r.ok ? done() : stay())) : stay())).catch(stay);
   };
 
   // Called by the menu each time it is drawn.
@@ -73,7 +77,7 @@
     if (!C.available) return;
     const privacy = Object.assign(document.createElement('a'), { href: 'privacy.html', textContent: 'Privacy', className: 'cloud-link' });
     if (C.signedIn) {
-      box.appendChild(Object.assign(document.createElement('span'), { className: 'cloud-on', textContent: 'Progress is saved to your Google account' }));
+      box.appendChild(Object.assign(document.createElement('span'), { className: 'cloud-on', textContent: C.error || 'Progress is saved to your Google account' }));
       const b = Object.assign(document.createElement('button'), { className: 'btn small', textContent: 'Sign out' });
       b.onclick = C.signOut; box.appendChild(b);
     } else if (C.busy) {
