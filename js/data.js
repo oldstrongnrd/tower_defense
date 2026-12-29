@@ -139,8 +139,27 @@
         ] },
       ],
     },
+    // A strongman, not a shooter: he winds up, punches the ground, and everything standing inside his
+    // range is hit at once. windup is seconds from raising his fist to landing it (part of rate).
+    shaker: {
+      name: 'Earth Shaker', cost: 180, key: '8', noAim: true,
+      desc: 'So strong that his fist shakes the earth, hurting every ground enemy around him, even cloaked ones. Short reach. Cannot hit flyers.',
+      base: { dmg: 26, range: 95, rate: 2.2, windup: 0.4, type: 'explosive', air: false },
+      paths: [
+        { name: 'Titan', ups: [
+          { name: 'Stone Fists', cost: 140, desc: '+14 damage', fn: s => { s.dmg += 14; } },
+          { name: 'Aftershock', cost: 280, desc: 'A second tremor follows each smash for 60% damage', fn: s => { s.after = 0.6; } },
+          { name: 'World Breaker', cost: 740, desc: '120 damage, and the shock throws enemies backwards', fn: s => { s.dmg = 120; s.push = 18; s.huge = true; } },
+        ] },
+        { name: 'Tremor', ups: [
+          { name: 'Wide Stance', cost: 120, desc: '+25 range', fn: s => { s.range += 25; } },
+          { name: 'Cracked Earth', cost: 220, desc: 'Broken ground slows enemies 35% for 1.8s', fn: s => { s.slow = 0.35; s.slowT = 1.8; } },
+          { name: 'Earthquake', cost: 640, desc: 'Stuns everything he hits, +20 range, smashes 30% faster', fn: s => { s.stun = 0.7; s.range += 20; s.rate *= 0.7; s.dmg += 14; s.huge = true; } },
+        ] },
+      ],
+    },
   };
-  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm', 'builder'];
+  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm', 'builder', 'shaker'];
 
   // The castle is upgraded like a tower (both paths can be maxed).
   TD.CASTLE = {
