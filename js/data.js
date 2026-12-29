@@ -144,12 +144,12 @@
     shaker: {
       name: 'Earth Shaker', cost: 180, key: '8', noAim: true,
       desc: 'So strong that his fist shakes the earth, hurting every ground enemy around him, even cloaked ones. Short reach. Cannot hit flyers.',
-      base: { dmg: 26, range: 95, rate: 2.2, windup: 0.4, type: 'explosive', air: false },
+      base: { dmg: 34, range: 95, rate: 2.2, windup: 0.4, type: 'explosive', air: false },
       paths: [
         { name: 'Titan', ups: [
-          { name: 'Stone Fists', cost: 140, desc: '+14 damage', fn: s => { s.dmg += 14; } },
+          { name: 'Stone Fists', cost: 140, desc: '+22 damage', fn: s => { s.dmg += 22; } },
           { name: 'Aftershock', cost: 280, desc: 'A second tremor follows each smash for 60% damage', fn: s => { s.after = 0.6; } },
-          { name: 'World Breaker', cost: 740, desc: '120 damage, and the shock throws enemies backwards', fn: s => { s.dmg = 120; s.push = 18; s.huge = true; } },
+          { name: 'World Breaker', cost: 740, desc: '200 damage, and the shock throws enemies backwards', fn: s => { s.dmg = 200; s.push = 18; s.huge = true; } },
         ] },
         { name: 'Tremor', ups: [
           { name: 'Wide Stance', cost: 120, desc: '+25 range', fn: s => { s.range += 25; } },
