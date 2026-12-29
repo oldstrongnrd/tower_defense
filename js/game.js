@@ -297,6 +297,7 @@
   function updEnemy(e, dt) {
     let sp = e.speed;
     if (e.hitT > 0) e.hitT -= dt;
+    if (e.hopT > 0) e.hopT -= dt;
     if (G.fury) sp *= G.fury; // a night that drags on: no slowing, and they speed up
     else if (e.slowT > 0) { e.slowT -= dt; sp *= 1 - e.slowF; }
     if (e.hasteT > 0) { e.hasteT -= dt; sp *= 1.25; }
@@ -466,10 +467,47 @@
     }
   }
 
+  // Earth Shaker: raise a fist when an enemy comes close, then smash the ground for everything in range.
+  function quake(t, mul) {
+    const s = t.stats;
+    splash(t.x, t.y, s.range, s.dmg * mul * (t.buffed ? 1 + G.castle.stats.auraBuff : 1), { s, src: t });
+    for (const e of G.enemies) {
+      if (!e.alive || e.flying || Math.hypot(e.x - t.x, e.y - t.y) > s.range + e.r) continue;
+      e.hopT = 0.3;
+      if (s.push && mul === 1 && !G.fury && !e.def.boss) e.d = Math.max(0, e.d - s.push);
+    }
+    fx({ kind: 'quake', x: t.x, y: t.y + 6, r: s.range, life: mul === 1 ? 0.9 : 0.6, seed: Math.random() * 6.28, color: s.huge ? '#ffb347' : '#6b5138' });
+    G.shake = Math.max(G.shake, (s.huge ? 0.26 : 0.16) * mul);
+    TD.sfx('smash');
+  }
+  function updShaker(t, dt) {
+    const s = t.stats, h = G.hero;
+    if (t.frozenT > 0) { t.frozenT -= dt; return; }
+    t.buffed = h.down <= 0 && Math.hypot(t.x - h.x, t.y - h.y) < G.castle.stats.aura;
+    if (t.afterT > 0) { t.afterT -= dt; if (t.afterT <= 0) quake(t, s.after || 0); }
+    t.cd -= dt * (t.buffed && h.rallyT > 0 ? 1.5 : 1);
+    if (t.wind > 0) { // fist in the air: it always comes down
+      t.wind += dt;
+      if (t.wind < s.windup) return;
+      t.wind = 0; t.recoil = 2.2;
+      quake(t, 1);
+      for (let i = 0; i < 10; i++) spark(t.x + t.face * 16, t.y + 6, '#a98a62', 130);
+      if (s.after) t.afterT = 0.45;
+      return;
+    }
+    if (t.cd > 0) return;
+    const e = pickTargets(t, s, 1)[0];
+    if (!e) return;
+    t.face = e.x >= t.x ? 1 : -1;
+    t.angle = t.face > 0 ? 0 : Math.PI;
+    t.wind = 0.001; t.cd = s.rate;
+  }
+
   function updTower(t, dt) {
     const s = t.stats;
     if (t.recoil > 0) t.recoil -= dt * 5;
     if (t.type === 'builder') return updBuilder(t, dt);
+    if (t.type === 'shaker') return updShaker(t, dt);
     if (t.def.econ || !s.dmg) return;
     if (t.frozenT > 0) { t.frozenT -= dt; return; }
     const h = G.hero;

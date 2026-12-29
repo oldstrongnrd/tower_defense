@@ -31,6 +31,7 @@ tier 3. Each tower can target First / Last / Strong / Close.
 | Shadow Ninja | Rapid crits, sees cloaked | Assassin (executes, boss damage) · Trickster (poison, clones) |
 | Crystal Cannon | Explosive, shatters armour, ground only | Shatter (stun, nova) · Battery (fire rate, anti-air) |
 | Catapult | Map-wide siege, ground only | Firebrand (burning ground) · Siege (range, cluster shots) |
+| Earth Shaker | Smashes the ground, hitting everything around him; short reach, ground only | Titan (aftershock, knock-back) · Tremor (reach, slow, stun) |
 | Farm | Gold every dawn | Harvest (more income) · Treasury (interest on savings) |
 
 ### Enemies
@@ -45,6 +46,12 @@ open ground inside its range, starting with two, and rebuilds them as upgrades
 raise the limit. Turrets hit flyers and can stand on spots too close to the road
 for a tower. The Foreman path adds turrets (up to six); the Engineer path makes
 them hit harder, fire faster and finally fire explosive bolts.
+
+### The Earth Shaker
+The eighth building (key `8`) is a strongman who punches the earth when enemies come
+near. Every ground enemy inside his range is hit at once, armoured and cloaked ones
+included, so he is best on a bend or where roads meet. He has no targeting modes. The
+Titan path hits harder; the Tremor path reaches further, slows and finally stuns.
 
 ### Realms
 Shepherd's Lane (one road) → Greenfield (one road, a second opens halfway) →
@@ -74,7 +81,7 @@ browser. The numbers are in `TD.DIFFS` in `js/data.js`.
 
 | Key | Action |
 | --- | --- |
-| `1`–`7` | Pick a building (click to place, `Shift` to keep placing) |
+| `1`–`8` | Pick a building (click to place, `Shift` to keep placing) |
 | `Z` / `X` | Upgrade selected tower, path 1 / path 2 |
 | `Tab` | Cycle targeting |
 | `Del` | Sell |

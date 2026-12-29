@@ -144,7 +144,40 @@
     }
   }
 
-  TD.drawTower = function (c, type, x, y, ang, tiers, time, recoil) {
+  // The Earth Shaker, facing +x. wind 0..1 raises his fist; slam 0..1 has it planted in the ground.
+  function drawShaker(c, A, B, time, wind, slam) {
+    const skin = '#c98a5a', dark = '#a86d42', big = 1 + (A + B) * 0.03;
+    const fist = A >= 3 ? '#ff9a3c' : A >= 1 ? '#8d8a84' : skin, fr = 6.5 + A * 0.9;
+    ell(c, 0, 5, 23, 10, '#7d7466'); ell(c, 0, 3, 20, 8, '#978d7c');
+    if (B >= 2) { c.strokeStyle = B >= 3 ? '#59c2ff' : '#4c443a'; c.lineWidth = 2; c.beginPath(); c.moveTo(-17, 4); c.lineTo(-9, 2); c.lineTo(-5, 7); c.moveTo(6, 8); c.lineTo(10, 3); c.lineTo(18, 4); c.stroke(); }
+    c.save(); c.scale(big, big);
+    const breathe = Math.sin(time * 2.5) * 0.7 * (1 - slam), dy = slam * 11 - wind * 3 + breathe, lean = slam * 7 - wind * 3;
+    const limb = (x1, y1, x2, y2, x3, y3, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.stroke(); };
+    const sx = lean, sy = -30 + dy; // chest centre
+    // back arm
+    limb(sx - 11, sy - 3, sx - 18, sy + 6, sx - 16 - slam * 3, sy + 14 - slam * 6, 7, dark); circle(c, sx - 16 - slam * 3, sy + 15 - slam * 6, fr - 1, A ? shade(fist, -0.08) : dark);
+    // legs and torn trousers
+    limb(-4, -15 + dy, -10 - slam * 2, -8 + dy * 0.5, -9 - slam * 3, 2, 8, '#4a4f78'); limb(4, -15 + dy, 10 + slam * 2, -8 + dy * 0.5, 8, 3, 8, '#565c8a');
+    // torso: huge shoulders, narrow waist
+    poly(c, [sx - 15, sy - 8, sx + 15, sy - 8, sx + 13, sy + 3, 7, -13 + dy, -7, -13 + dy, sx - 13, sy + 3], skin);
+    circle(c, sx - 12, sy - 4, 6.5, dark); circle(c, sx + 12, sy - 4, 6.5, skin);
+    ell(c, sx - 4, sy - 1, 6, 4.5, shade(skin, 0.06)); ell(c, sx + 6, sy - 1, 6, 4.5, shade(skin, 0.06));
+    rr(c, -8, -16 + dy, 16, 4, 2, B >= 1 ? '#3b8fc4' : '#6b4a2e'); circle(c, 1, -14 + dy, 2.6, '#f2c14e');
+    // head: beard, brow, headband
+    const hx = sx + 3, hy = sy - 14 + slam * 3;
+    circle(c, hx, hy, 6.5, skin); ell(c, hx + 1.5, hy + 4, 5.5, 4, '#5c2f1a'); rr(c, hx - 6.5, hy - 5, 13, 3.5, 1.5, '#c93a3a');
+    poly(c, [hx - 6, hy - 4, hx - 13, hy - 1 + Math.sin(time * 5) * 1.5, hx - 6, hy - 1], '#c93a3a');
+    circle(c, hx + 3.5, hy, 1.1, '#1d2233');
+    // smashing arm: hangs by his side, lifts overhead, then drives into the ground
+    const mix = (rest, up, down) => rest + (up - rest) * wind + (down - rest) * slam;
+    const ex = mix(sx + 19, sx + 17, sx + 17), ey = mix(sy + 6, sy - 15, sy + 6), fx = mix(sx + 17, sx + 9, 17), fy = mix(sy + 15, sy - 30, 3);
+    limb(sx + 12, sy - 4, ex, ey, fx, fy, 8, skin);
+    if (A >= 3) { c.globalAlpha = 0.35; circle(c, fx, fy, fr + 5, '#ff9a3c'); c.globalAlpha = 1; }
+    circle(c, fx, fy, fr, fist); circle(c, fx - 1.5, fy - 1.5, fr * 0.45, shade(fist === skin ? skin : fist, 0.1));
+    c.restore();
+  }
+
+  TD.drawTower = function (c, type, x, y, ang, tiers, time, recoil, wind) {
     tiers = tiers || [0, 0]; ang = ang == null ? -0.6 : ang; recoil = Math.max(0, recoil || 0);
     const A = tiers[0], B = tiers[1], lvl = A + B;
     c.save(); c.translate(x, y);
@@ -197,6 +230,9 @@
       c.save(); c.translate(17, -22); c.rotate(-0.5 + Math.sin((time || 0) * 6) * 0.12 * recoil);
       rr(c, -2, -22, 4, 24, 1, '#5a5f6b'); rr(c, -2, -24, 20, 4, 1, '#6d7380'); rr(c, 15, -22, 1.5, 10, 0, '#333'); rr(c, 12, -13, 7, 5, 1, '#c9a24a'); c.restore();
       if (A >= 1) { c.save(); c.translate(-14, -30); c.rotate((time || 0) * (recoil > 0 ? 3 : 0.6)); for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); rr(c, -1.5, -8, 3, 6, 1, '#d7dbe2'); } circle(c, 0, 0, 5, '#b9bec6'); circle(c, 0, 0, 2, '#5a5f6b'); c.restore(); }
+    } else if (type === 'shaker') {
+      c.save(); if (Math.cos(ang) < 0) c.scale(-1, 1);
+      drawShaker(c, A, B, time || 0, wind || 0, wind ? 0 : Math.min(1, recoil)); c.restore();
     } else if (type === 'farm') {
       shadow(c, 0, 8, 28, 12);
       rr(c, -26, -8, 52, 24, 5, '#b98f3e');
@@ -299,7 +335,7 @@
   };
 
   function drawEnemy(c, e) {
-    const lift = e.flying ? 18 : 0, bob = e.flying ? Math.sin(G.time * 5 + e.born * 9) * 2 : 0;
+    const lift = e.flying ? 18 : 0, bob = e.flying ? Math.sin(G.time * 5 + e.born * 9) * 2 : e.hopT > 0 ? -Math.sin((e.hopT / 0.3) * Math.PI) * (e.def.boss ? 4 : 11) : 0;
     ell(c, e.x + 2, e.y + e.r * 0.7, e.r * (e.flying ? 0.7 : 1), e.r * 0.4, 'rgba(0,0,0,0.22)');
     c.save(); c.translate(e.x, e.y - lift + bob);
     if (e.cloak) c.globalAlpha = e.revealed ? 0.75 : 0.32;
@@ -432,6 +468,23 @@
     } else if (f.kind === 'slash') { c.globalAlpha = 1 - k; c.strokeStyle = '#ff5a7a'; c.lineWidth = 4; c.beginPath(); c.moveTo(f.x - Math.cos(f.a) * 22, f.y - Math.sin(f.a) * 22); c.lineTo(f.x + Math.cos(f.a) * 22, f.y + Math.sin(f.a) * 22); c.stroke(); c.globalAlpha = 1; }
   }
 
+  // Smashed ground: jagged cracks and a rolling ring of dust, drawn under everyone's feet.
+  function drawQuake(c, f) {
+    const k = f.t / f.life, out = 1 - Math.pow(1 - Math.min(1, k * 2.2), 2);
+    c.save(); c.translate(f.x, f.y); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.globalAlpha = (1 - k) * 0.28; circle(c, 0, 0, f.r * out, '#7a5b3a');
+    for (let i = 0; i < 9; i++) {
+      const a = f.seed + (i * TAU) / 9 + Math.sin(i * 5) * 0.2, L = f.r * out * (0.72 + 0.26 * Math.sin(i * 3.7));
+      c.beginPath(); c.moveTo(0, 0);
+      for (let j = 1; j <= 5; j++) { const q = a + (j % 2 ? 0.13 : -0.13) * (1 + Math.sin(i + j) * 0.4), d = (L * j) / 5; c.lineTo(Math.cos(q) * d, Math.sin(q) * d); }
+      c.globalAlpha = (1 - k) * 0.85; c.strokeStyle = '#2e2218'; c.lineWidth = 5 * (1 - k * 0.5); c.stroke();
+      if (f.color !== '#6b5138') { c.strokeStyle = f.color; c.lineWidth = 2; c.stroke(); }
+    }
+    c.globalAlpha = 1 - Math.min(1, k * 1.5); c.strokeStyle = '#e8d3a8'; c.lineWidth = 9 * (1 - k) + 1; c.beginPath(); c.arc(0, 0, f.r * out, 0, TAU); c.stroke();
+    for (let i = 0; i < 16; i++) { const a = f.seed * 2 + i * 0.393; circle(c, Math.cos(a) * f.r * out, Math.sin(a) * f.r * out - 5 * Math.sin(Math.min(1, k * 1.5) * Math.PI), 5 + (i % 3) * 2, '#d8bf92'); }
+    c.restore(); c.globalAlpha = 1;
+  }
+
   // --------------------------------------------------------- wave preview
   function drawPreview(c) {
     const wave = G.next; if (!wave) return;
@@ -504,6 +557,7 @@
 
     for (const z of G.zones) { c.globalAlpha = Math.min(0.5, z.t * 0.4); ell(c, z.x, z.y, z.r, z.r * 0.8, '#ff8a3c'); c.globalAlpha = Math.min(0.6, z.t * 0.5); for (let i = 0; i < 5; i++) { const a = i * 1.3 + G.time * 2; poly(c, [z.x + Math.cos(a) * z.r * 0.5 - 5, z.y + Math.sin(a) * z.r * 0.4, z.x + Math.cos(a) * z.r * 0.5, z.y + Math.sin(a) * z.r * 0.4 - 16 - Math.sin(G.time * 10 + i) * 4, z.x + Math.cos(a) * z.r * 0.5 + 5, z.y + Math.sin(a) * z.r * 0.4], '#ffe28a'); } c.globalAlpha = 1; }
 
+    for (const f of G.fx) if (f.kind === 'quake') drawQuake(c, f);
     drawAura(c);
 
     // range rings (selection / placement)
@@ -532,7 +586,7 @@
         const t = o.t, pop = Math.min(1, (G.time - t.born) * 6);
         if (t === sel) { c.strokeStyle = '#ffd95a'; c.lineWidth = 3; c.beginPath(); c.ellipse(t.x, t.y + 6, 30, 14, 0, 0, TAU); c.stroke(); }
         if (pop < 1) { c.save(); c.translate(t.x, t.y); c.scale(1, pop); c.translate(-t.x, -t.y); }
-        TD.drawTower(c, t.type, t.x, t.y, t.angle, t.tiers, G.time, t.recoil);
+        TD.drawTower(c, t.type, t.x, t.y, t.angle, t.tiers, G.time, t.recoil, t.wind > 0 ? Math.min(1, (t.wind / t.stats.windup) * 1.6) : 0);
         if (t.turrets) drawTurrets(c, t);
         if (pop < 1) c.restore();
         if (t.frozenT > 0) { c.globalAlpha = 0.6; rr(c, t.x - 24, t.y - 58, 48, 70, 10, '#bfe6ff'); c.globalAlpha = 0.9; poly(c, [t.x - 14, t.y - 50, t.x - 8, t.y - 30, t.x - 18, t.y - 34], '#fff'); c.globalAlpha = 1; }
