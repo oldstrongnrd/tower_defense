@@ -319,7 +319,8 @@
       '<h4>Your hero</h4><ul><li>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the ground.</li>' +
       '<li>The hero fights anything nearby, reveals cloaked enemies and buffs towers inside the aura.</li>' +
       '<li><kbd>Q</kbd> Rally: buffed towers fire 50% faster for 6 seconds.</li></ul>' +
-      '<h4>Towers</h4><ul><li><kbd>1</kbd>–<kbd>8</kbd> pick a building, click to place. Hold <kbd>Shift</kbd> to place several.</li>' +
+      '<h4>Towers</h4><ul><li><kbd>1</kbd>–<kbd>' + TD.BUILD_ORDER.length + '</kbd> pick a building, click to place (<kbd>Shift</kbd>: several).</li>' +
+      '<li>The Builder raises small turrets on nearby open ground.</li>' +
       '<li>Click a tower to upgrade. Each has two paths — only one can reach tier 3.</li>' +
       '<li><kbd>Z</kbd>/<kbd>X</kbd> upgrade, <kbd>Tab</kbd> targeting, <kbd>Del</kbd> sell. Click the keep to upgrade it and your hero.</li>' +
       '<li><kbd>Space</kbd> start night · <kbd>F</kbd> speed · <kbd>P</kbd> pause</li></ul>';
