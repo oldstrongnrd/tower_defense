@@ -55,6 +55,7 @@
     smash: () => { noise(0.5, 0.45, 260); tone(70, 0.45, 'sine', 0.4, 0.45); tone(140, 0.08, 'square', 0.12, 0.4); },
     slash: () => noise(0.08, 0.14, 3000),
     coin: () => { tone(1320, 0.07, 'square', 0.05); tone(1760, 0.12, 'square', 0.05, 1, 0.06); },
+    forge: () => { tone(1250, 0.18, 'triangle', 0.1, 0.96); tone(1870, 0.12, 'sine', 0.06, 0.96); },
     build: () => { tone(300, 0.08, 'square', 0.09); tone(450, 0.12, 'square', 0.09, 1, 0.07); },
     upgrade: () => { tone(520, 0.08, 'triangle', 0.12); tone(780, 0.08, 'triangle', 0.12, 1, 0.08); tone(1040, 0.16, 'triangle', 0.12, 1, 0.16); },
     sell: () => tone(500, 0.15, 'triangle', 0.1, 0.5),
