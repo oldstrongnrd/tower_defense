@@ -232,10 +232,11 @@
         map.paths.forEach(p => { x.beginPath(); p.forEach((q, i) => (i ? x.lineTo(q[0] * s, q[1] * s) : x.moveTo(q[0] * s, q[1] * s))); x.stroke(); });
       });
       x.fillStyle = '#d9d2c1'; x.fillRect(map.castle.x * s - 9, map.castle.y * s - 8, 18, 14);
-      x.fillStyle = '#3b5fa8'; x.beginPath(); x.moveTo(map.castle.x * s - 11, map.castle.y * s - 8); x.lineTo(map.castle.x * s, map.castle.y * s - 19); x.lineTo(map.castle.x * s + 11, map.castle.y * s - 8); x.fill();
+      x.fillStyle = th.roof || '#3b5fa8'; x.beginPath(); x.moveTo(map.castle.x * s - 11, map.castle.y * s - 8); x.lineTo(map.castle.x * s, map.castle.y * s - 19); x.lineTo(map.castle.x * s + 11, map.castle.y * s - 8); x.fill();
     }, 208, 117);
   }
 
+  let menuHoliday = null; // which section of the menu is open
   const nights = n => n + (n === 1 ? ' night' : ' nights');
 
   function showMenu() {
@@ -250,8 +251,19 @@
       dr.appendChild(b);
     });
     s.appendChild(dr); s.appendChild(el('div', 'diff-desc', TD.diff().desc));
-    const maps = el('div', 'maps');
+    // Two sections: the main realms and the holiday realms. The menu opens on the one last played.
+    if (menuHoliday == null) menuHoliday = !!(G.map && G.map.holiday);
+    const tabs = el('div', 'tabs');
+    [['Realms', false], ['Holidays', true]].forEach(([label, hol]) => {
+      const n = TD.MAPS.filter(m => !!m.holiday === hol).length;
+      const b = el('button', 'tab' + (hol ? ' holiday' : '') + (menuHoliday === hol ? ' on' : ''), label + ' <i>' + n + '</i>');
+      b.onclick = () => { menuHoliday = hol; TD.sfx('click'); showMenu(); };
+      tabs.appendChild(b);
+    });
+    s.appendChild(tabs);
+    const maps = el('div', 'maps' + (menuHoliday ? ' holidays' : ''));
     TD.MAPS.forEach((m, i) => {
+      if (!!m.holiday !== menuHoliday) return;
       // The bonus realm is always open. A realm you have already cleared stays open too, so saves from before the intro realm existed keep their progress.
       const locked = !m.bonus && i > 0 && !(TD.save.stars[TD.MAPS[i - 1].id] > 0) && !(TD.save.stars[m.id] > 0);
       const b = el('button', 'map' + (locked ? ' locked' : '') + (m.bonus ? ' bonus' : ''));
@@ -279,7 +291,7 @@
   // Redraw the menu when sign-in state or the synced save changes.
   TD.onCloudChange = () => { $('muteBtn').style.opacity = TD.muted ? 0.4 : 1; if (G.phase === 'menu' && !overlay.querySelector('.help')) showMenu(); };
 
-  function resume(idx) { if (TD.resumeRun(idx)) { hideOverlay(); TD.sfx('upgrade'); } else showMenu(); }
+  function resume(idx) { menuHoliday = !!TD.MAPS[idx].holiday; if (TD.resumeRun(idx)) { hideOverlay(); TD.sfx('upgrade'); } else showMenu(); }
 
   // A realm with an unfinished game: carry on with it, or start again.
   function showSaved(idx) {
@@ -293,6 +305,7 @@
   }
 
   function showPerks(idx) {
+    menuHoliday = !!TD.MAPS[idx].holiday;
     const map = TD.MAPS[idx], rnd = TD.rng((Date.now() & 0xffff) + idx);
     const pool = TD.PERKS.slice(), picks = [];
     while (picks.length < 3) picks.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
@@ -332,7 +345,7 @@
       s.appendChild(el('p', 'tale', extra ? 'The realm was won after ' + nights(G.map.nights) + ', and you held on for ' + extra + ' more.' : 'The realm was won, but the first bonus night was too much for the keep. Your stars are safe.'));
       s.appendChild(el('div', 'tally', '<span><b>' + G.raidsWon + '</b>' + (G.raidsWon === 1 ? 'raid' : 'raids') + ' repelled</span><span><b>' + G.kills + '</b>enemies defeated</span><span><b>' + Math.max(G.night, G.prevBest || 0) + '</b>best nights</span>'));
     } else {
-      s.appendChild(el('h2', won ? 'win' : 'lose', won ? 'The realm is safe' : 'The keep has fallen'));
+      s.appendChild(el('h2', won ? 'win' : 'lose', won ? G.map.cheer || 'The realm is safe' : 'The keep has fallen'));
       if (won) s.appendChild(el('div', 'bigstars', stars(G.stars)));
     }
     if (!G.map.endless && (won || !G.bonus)) s.appendChild(el('p', '', (won ? G.map.name + ' held for ' + G.map.nights + ' nights' : 'You held ' + G.map.name + ' for ' + G.night + ' of ' + G.map.nights + ' nights') + ' · ' + G.kills + ' enemies defeated'));

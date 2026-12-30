@@ -198,7 +198,7 @@
     wave.groups.forEach(g => { for (let i = 0; i < g.count; i++) G.queue.push({ t: g.delay + i * g.gap, type: g.type, path: g.path, hpMul: g.hpMul }); });
     G.queue.sort((a, b) => a.t - b.t);
     if (wave.raid) { setBanner(TD.ENEMIES[wave.boss].name + ' raids the keep', (wave.raid > 1 ? 'Raid ' + wave.raid + '  ·  stronger than before, with ' : 'Bringing ') + wave.escort + ' minions', true); TD.sfx('boss'); }
-    else if (wave.boss && !TD.ENEMIES[wave.boss].mini) { setBanner(TD.ENEMIES[wave.boss].name, 'Boss approaching!', true); TD.sfx('boss'); }
+    else if (wave.boss && !TD.ENEMIES[wave.boss].mini) { setBanner(TD.ENEMIES[wave.boss].name, TD.ENEMIES[wave.boss].intro || 'Boss approaching!', true); TD.sfx('boss'); }
     else { const mini = TD.ENEMIES[wave.boss]; setBanner(mini ? mini.name + ' leads the raid' : 'Night ' + (G.night + 1), mini ? mini.hint : 'They are coming', !!mini); TD.sfx('horn'); }
   };
 
@@ -420,6 +420,24 @@
     }
   }
 
+  // The tricks of the holiday bosses (see TD.ENEMIES). Neither works while the boss is stunned.
+  function holidayBoss(e, dt) {
+    const def = e.def;
+    if (e.stunT > 0) return;
+    if (def.hop) {
+      e.leapT = (e.leapT == null ? 3 : e.leapT) - dt;
+      if (e.leapT <= 0) { e.leapT = 3; e.hopT = 0.3; e.d += def.hop; fx({ kind: 'ring', x: e.x, y: e.y, r: 45, life: 0.4, color: '#ffc4dc' }); }
+    }
+    if (def.rewind && !e.rewound && e.hp < e.maxHp * def.rewind) {
+      e.rewound = true;
+      fx({ kind: 'ring', x: e.x, y: e.y, r: 90, life: 0.6, color: '#ffd95a' });
+      e.d = Math.max(0, e.d - 220); e.hp = e.maxHp * 0.7; e.burnT = e.poisonT = 0;
+      placeEnemy(e);
+      fx({ kind: 'ring', x: e.x, y: e.y, r: 90, life: 0.6, color: '#ffd95a' });
+      floater(e.x, e.y - e.r - 34, 'Time turns back!', '#ffd95a'); TD.sfx('zap');
+    }
+  }
+
   function updEnemy(e, dt) {
     let sp = e.speed;
     if (e.hitT > 0) e.hitT -= dt;
@@ -479,6 +497,7 @@
         }
       }
     }
+    if (def.hop || def.rewind) holidayBoss(e, dt);
     const path = G.paths[e.path];
     if (e.d >= path.len) {
       e.alive = false;

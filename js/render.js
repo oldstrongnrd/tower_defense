@@ -9,11 +9,14 @@
     mountain: { ground: '#b7b0a0', blot: ['#aaa392', '#c4beb0', '#e9ecef'], road: '#8f8676', edge: '#6f6759', tree: ['#3c6b58', '#4f8068'], trunk: '#5a4632', rock: '#8a8478', night: '16,20,50' },
     dungeon: { ground: '#3d3c50', blot: ['#363547', '#45445a', '#333244'], road: '#6a6882', edge: '#2a2938', tree: ['#5a4a7a', '#6c5a90'], trunk: '#2a2938', rock: '#55546a', night: '6,6,22' },
     xmas: { ground: '#e6f0f7', blot: ['#d6e6f2', '#f4f9fc', '#dcebf5'], road: '#b9d3e6', edge: '#8fb0c9', tree: ['#2f7d4f', '#3f9460'], trunk: '#5c3d24', rock: '#c93a3a', night: '12,24,70' },
+    newyear: { ground: '#3f4a78', blot: ['#46528a', '#39436e', '#4a5790'], road: '#dcc98c', edge: '#a38c4c', tree: ['#3f6f8f', '#5a8fb0'], trunk: '#2a2f4a', rock: '#ffd95a', night: '8,8,40', roof: '#c9a02e' },
+    easter: { ground: '#a5d98a', blot: ['#98cf7c', '#b6e39c', '#cdeeb0'], road: '#fbe6ee', edge: '#dea6c2', tree: ['#ee93bb', '#ffc4dc'], trunk: '#7a5138', rock: '#b8b8a8', night: '40,24,70', roof: '#b77fd6' },
+    halloween: { ground: '#5a5470', blot: ['#524c67', '#645d7c', '#4d5a55'], road: '#c58d55', edge: '#7d5432', tree: ['#2e2638', '#3b3148'], trunk: '#2e2638', rock: '#9a9dab', night: '16,6,34', roof: '#e07a24' },
     siege: { ground: '#cfa869', blot: ['#c49c5c', '#d8b478', '#b98f52'], road: '#f1e4c2', edge: '#a8854c', tree: ['#c0562f', '#dd8a2e'], trunk: '#5c3d24', rock: '#a59a88', night: '30,14,40' },
   };
   TD.THEMES = THEMES;
 
-  const ECOL = { goblin: '#6fae3a', scout: '#e2a43f', orc: '#4b7a48', wyvern: '#8a63c9', shaman: '#3fa7b5', wraith: '#cfd8ee', ogre: '#a9743f', demon: '#c93a3a', king: '#5f9a34', golem: '#8b8f98', griffin: '#d9a441', phantom: '#5d4a9c', troll: '#4f8f88', spiderling: '#33303a', robot: '#8d99a6', dragon: '#d2552f', lich: '#7b4fc4', queen: '#2b2630', krampus: '#5a3b2e' };
+  const ECOL = { goblin: '#6fae3a', scout: '#e2a43f', orc: '#4b7a48', wyvern: '#8a63c9', shaman: '#3fa7b5', wraith: '#cfd8ee', ogre: '#a9743f', demon: '#c93a3a', king: '#5f9a34', golem: '#8b8f98', griffin: '#d9a441', phantom: '#5d4a9c', troll: '#4f8f88', spiderling: '#33303a', robot: '#8d99a6', dragon: '#d2552f', lich: '#7b4fc4', queen: '#2b2630', krampus: '#5a3b2e', fathertime: '#4a5aa8', bunny: '#f3e6ec', pumpkin: '#e8842a' };
   TD.enemyColor = t => ECOL[t] || '#fff';
 
   function shade(hex, amt) {
@@ -73,10 +76,120 @@
 
   // small ground details baked into the background (grass tufts, flowers, cracks)
   function drawFlat(c, d, th, theme) {
+    if (theme === 'newyear') { const cols = ['#ffd95a', '#ff7a9c', '#7fd4ff', '#b6f27a']; for (let i = 0; i < 9; i++) { c.save(); c.translate(d.x + Math.cos(i * 2.4) * (6 + i * 2.6), d.y + Math.sin(i * 2.4) * (4 + i * 1.6)); c.rotate(i * 1.3); rr(c, -3, -1.3, 6, 2.6, 0.5, cols[i % 4]); c.restore(); } return; }
+    if (theme === 'easter') { for (let i = 0; i < 5; i++) { const x = d.x + Math.cos(i * 2.4) * 13 * d.s, y = d.y + Math.sin(i * 2.4) * 8 * d.s; for (let j = 0; j < 5; j++) circle(c, x + Math.cos(j * 1.257) * 2.6, y + Math.sin(j * 1.257) * 2.6, 1.8, ['#fff', '#ffd1e3', '#fff1a8'][i % 3]); circle(c, x, y, 1.5, '#f2b632'); } return; }
+    if (theme === 'halloween') { for (let i = 0; i < 6; i++) ell(c, d.x + Math.cos(i * 1.7) * 14, d.y + Math.sin(i * 1.7) * 8, 4.5, 2.5, ['#b5562f', '#dd8a2e', '#7d4a7a'][i % 3]); return; }
     if (theme === 'meadow') { for (let i = 0; i < 5; i++) circle(c, d.x + Math.cos(i * 2.4) * 12 * d.s, d.y + Math.sin(i * 2.4) * 8 * d.s, 2.6, i % 2 ? '#fff6c4' : '#ffb7c8'); }
     else if (theme === 'mountain' || theme === 'xmas') { ell(c, d.x, d.y, 26 * d.s, 12 * d.s, theme === 'xmas' ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.55)'); }
     else if (theme === 'dungeon') { c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 2; c.beginPath(); c.moveTo(d.x - 14, d.y); c.lineTo(d.x, d.y + 6); c.lineTo(d.x + 6, d.y - 8); c.lineTo(d.x + 18, d.y - 2); c.stroke(); }
     else { for (let i = 0; i < 4; i++) ell(c, d.x + Math.cos(i * 1.7) * 12, d.y + Math.sin(i * 1.7) * 7, 5, 3, i % 2 ? '#c0562f' : '#dd8a2e'); }
+  }
+
+  // Standing decorations of the holiday realms. k (0.55 to 1) picks which one stands here.
+  const HOLIDAY_DECOR = {
+    newyear(c, x, y, s, k) {
+      if (k > 0.82) { // balloons
+        const cols = ['#ff7a9c', '#ffd95a', '#7fd4ff'], sway = Math.sin(G.time * 1.3 + x) * 3;
+        shadow(c, x, y + 2, 9);
+        for (let i = 0; i < 3; i++) {
+          const bx = x + (i - 1) * 12 * s + sway, by = y - (40 + (i % 2) * 11) * s;
+          c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(bx, by + 9 * s); c.stroke();
+          ell(c, bx, by, 8 * s, 10 * s, cols[(i + Math.floor(k * 100)) % 3]); ell(c, bx - 2.5 * s, by - 3.5 * s, 2 * s, 3 * s, 'rgba(255,255,255,0.6)');
+        }
+      } else if (k > 0.68) { // street lamp
+        shadow(c, x, y + 3, 9);
+        rr(c, x - 2, y - 44 * s, 4, 46 * s, 1, '#1f2440'); rr(c, x - 7, y - 1, 14, 5, 2, '#1f2440');
+        c.globalAlpha = 0.25; circle(c, x, y - 50 * s, 15 * s, '#ffe9a8'); c.globalAlpha = 1;
+        circle(c, x, y - 50 * s, 6.5 * s, '#ffe9a8'); rr(c, x - 6 * s, y - 59 * s, 12 * s, 3, 1, '#1f2440');
+      } else { // town house with lit windows
+        const w = 17 * s, h = (34 + (k * 1000) % 18) * s, col = ['#6a5a8f', '#4f6f9d', '#8a5a6e'][Math.floor(k * 100) % 3];
+        shadow(c, x + 3, y + 3, w * 1.4);
+        rr(c, x - w, y - h, w * 2, h + 3, 2, col); rr(c, x - w, y - h, w * 0.6, h + 3, 2, shade(col, -0.06));
+        poly(c, [x - w - 3, y - h, x, y - h - 17 * s, x + w + 3, y - h], '#2a2f4a');
+        for (let i = 0; i < 4; i++) rr(c, x - 9 * s + (i % 2) * 11 * s, y - h + (6 + (i >> 1) * 13) * s, 7 * s, 8 * s, 1, Math.sin(x * 3 + i * 5 + Math.floor(G.time / 4)) > -0.4 ? '#ffe28a' : '#39436e');
+      }
+    },
+    easter(c, x, y, s, k) {
+      if (k > 0.76) { // painted egg
+        const col = ['#7fc4ef', '#ff9dbb', '#ffd968', '#b99aec'][Math.floor(k * 100) % 4], w = 11 * s, h = 15 * s;
+        shadow(c, x + 1, y + 3, w * 1.1);
+        c.save(); c.beginPath(); c.moveTo(x, y - h * 2); c.bezierCurveTo(x + w * 0.9, y - h * 2, x + w * 1.35, y + 3, x, y + 3); c.bezierCurveTo(x - w * 1.35, y + 3, x - w * 0.9, y - h * 2, x, y - h * 2); c.closePath();
+        c.fillStyle = col; c.fill(); c.clip();
+        c.strokeStyle = '#fff'; c.lineWidth = 3 * s; c.beginPath(); for (let i = -3; i <= 3; i++) c.lineTo(x + i * w * 0.4, y - h * 0.85 + (i % 2 ? -3 : 3) * s); c.stroke();
+        for (let i = -1; i <= 1; i++) { circle(c, x + i * 7 * s, y - h * 1.4, 1.8 * s, '#fff'); circle(c, x + i * 7 * s, y - h * 0.3, 1.8 * s, '#fff'); }
+        c.restore();
+      } else { // cherry tree in blossom
+        const th = THEMES.easter;
+        shadow(c, x, y + 3, 18 * s); rr(c, x - 3 * s, y - 16 * s, 6 * s, 18 * s, 2, th.trunk);
+        circle(c, x - 9 * s, y - 24 * s, 12 * s, th.tree[0]); circle(c, x + 9 * s, y - 25 * s, 12 * s, th.tree[0]); circle(c, x, y - 34 * s, 14 * s, th.tree[0]);
+        circle(c, x - 5 * s, y - 36 * s, 8 * s, th.tree[1]); circle(c, x + 8 * s, y - 28 * s, 6 * s, th.tree[1]);
+        for (let i = 0; i < 5; i++) circle(c, x + Math.cos(i * 2.4) * 13 * s, y - 28 * s + Math.sin(i * 2.4) * 10 * s, 1.7, '#fff');
+      }
+    },
+    halloween(c, x, y, s, k) {
+      if (k > 0.84) { // gravestone
+        shadow(c, x, y + 3, 14 * s);
+        c.beginPath(); c.moveTo(x - 10 * s, y + 3); c.lineTo(x - 10 * s, y - 16 * s); c.arc(x, y - 16 * s, 10 * s, Math.PI, 0); c.lineTo(x + 10 * s, y + 3); c.closePath(); c.fillStyle = '#9a9dab'; c.fill();
+        rr(c, x - 1.5, y - 20 * s, 3, 13 * s, 1, '#696c7c'); rr(c, x - 5 * s, y - 16 * s, 10 * s, 3, 1, '#696c7c');
+        ell(c, x, y + 4, 13 * s, 3, '#4d5a45');
+      } else if (k > 0.68) { // jack-o'-lantern
+        shadow(c, x + 1, y + 4, 15 * s);
+        const g = 0.75 + Math.sin(G.time * 8 + x) * 0.2;
+        c.globalAlpha = 0.22 * g; circle(c, x, y - 8 * s, 25 * s, '#ffb347'); c.globalAlpha = 1;
+        drawPumpkin(c, x, y - 7 * s, 13 * s, g);
+      } else { // bare tree
+        shadow(c, x, y + 3, 14 * s); c.strokeStyle = THEMES.halloween.trunk; c.lineCap = 'round';
+        const b = (w, ...p) => { c.lineWidth = w * s; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(x + p[i] * s, y + p[i + 1] * s); c.stroke(); };
+        b(7, 0, 0, -1, -16, 2, -28); b(4, 0, -18, -11, -29, -13, -41); b(4, 2, -26, 11, -36, 11, -47); b(3, 2, -28, -2, -40, 1, -50); b(2.5, -11, -29, -20, -32); b(2.5, 11, -36, 20, -39);
+      }
+    },
+  };
+  // A carved pumpkin seen from the front.
+  function drawPumpkin(c, x, y, r, glow) {
+    const lit = 'rgba(255,226,110,' + glow + ')';
+    ell(c, x - r * 0.5, y, r * 0.6, r * 0.8, '#cf6d1d'); ell(c, x + r * 0.5, y, r * 0.6, r * 0.8, '#cf6d1d'); ell(c, x, y, r * 0.55, r * 0.85, '#ee8f35');
+    rr(c, x - r * 0.12, y - r * 1.15, r * 0.24, r * 0.4, 1, '#5d7a3a');
+    poly(c, [x - r * 0.55, y - r * 0.1, x - r * 0.35, y - r * 0.42, x - r * 0.12, y - r * 0.1], lit); poly(c, [x + r * 0.55, y - r * 0.1, x + r * 0.35, y - r * 0.42, x + r * 0.12, y - r * 0.1], lit);
+    poly(c, [x - r * 0.65, y + r * 0.12, x - r * 0.3, y + r * 0.24, x - r * 0.15, y + r * 0.14, x, y + r * 0.26, x + r * 0.15, y + r * 0.14, x + r * 0.3, y + r * 0.24, x + r * 0.65, y + r * 0.12, x + r * 0.35, y + r * 0.52, x, y + r * 0.42, x - r * 0.35, y + r * 0.52], lit);
+  }
+
+  // Party wear. (0, 0) is the crown of the head and k is the size: 1 fits a goblin.
+  function holidayHat(c, theme, k) {
+    c.save(); c.scale(k, k);
+    if (theme === 'newyear') { poly(c, [-5.5, 1, 0, -14, 5.5, 1], '#ff5f8a'); poly(c, [-3.8, -4, -2.4, -7.8, 3.4, -5, 4.5, -1.6], '#ffd95a'); circle(c, 0, -14, 2.4, '#7fd4ff'); }
+    else if (theme === 'easter') { [-1, 1].forEach(s => { c.save(); c.translate(s * 3.4, 0); c.rotate(s * 0.22); ell(c, 0, -7, 2.7, 8, '#fff'); ell(c, 0, -6.5, 1.3, 5.6, '#ff9dbb'); c.restore(); }); }
+    else if (theme === 'halloween') { ell(c, 0, 0, 10, 2.8, '#241b30'); poly(c, [-5.5, 0, -1, -10, 5, -15, 3.5, -8, 5.5, 0], '#241b30'); poly(c, [-5.3, -0.5, -4.4, -3, 4.8, -3, 5.4, -0.5], '#e8842a'); }
+    c.restore();
+  }
+
+  // Moving scenery over a holiday realm: fireworks, petals or bats.
+  function drawFestivity(c, theme) {
+    const T = G.time;
+    if (theme === 'newyear') {
+      const cols = ['#ffd95a', '#ff7a9c', '#7fd4ff', '#b6f27a', '#d9a3ff'];
+      for (let i = 0; i < 4; i++) {
+        const t = T / 3.4 + i * 0.27, n = Math.floor(t), k = t - n, h = v => { const q = Math.sin((n * 7 + i) * 12.9898 + v * 78.233) * 43758.5453; return q - Math.floor(q); };
+        const x = 90 + h(1) * (W - 180), y = 80 + h(2) * 170, col = cols[Math.floor(h(3) * 5)];
+        if (k < 0.3) { c.globalAlpha = 0.6; rr(c, x - 1.5, y + (1 - k / 0.3) * 160, 3, 14, 1, '#ffe9a8'); }
+        else {
+          const b = (k - 0.3) / 0.7, R = 74 * (1 - Math.pow(1 - b, 3));
+          c.globalAlpha = 0.8 * (1 - b);
+          for (let j = 0; j < 22; j++) { const a = j * 0.2856, q = j % 2 ? R : R * 0.6; circle(c, x + Math.cos(a) * q, y + Math.sin(a) * q + b * b * 24, 2.6 * (1 - b * 0.5), j % 2 ? col : '#fff'); }
+        }
+      }
+      c.globalAlpha = 1;
+    } else if (theme === 'easter') {
+      for (let i = 0; i < 36; i++) {
+        const x = (i * 97.3 + T * (16 + (i % 4) * 7) + Math.sin(T * 0.9 + i) * 22) % W, y = (i * 53.7 + T * (22 + (i % 5) * 7)) % H;
+        c.save(); c.translate(x, y); c.rotate(T * 0.8 + i); ell(c, 0, 0, 4, 2.2, i % 3 ? 'rgba(255,190,215,0.85)' : 'rgba(255,255,255,0.85)'); c.restore();
+      }
+    } else if (theme === 'halloween') {
+      for (let i = 0; i < 7; i++) {
+        const dir = i % 2 ? 1 : -1, run = (i * 211 + T * (46 + i * 9)) % (W + 120) - 60, x = dir > 0 ? run : W - run, y = 95 + ((i * 83) % 420) + Math.sin(T * 1.6 + i * 2) * 26, f = Math.sin(T * 13 + i) * 5;
+        c.globalAlpha = 0.75; poly(c, [x, y + 3, x - 6, y - 1, x - 15, y - 3 - f, x - 11, y + 4 - f * 0.4, x - 5, y + 5, x, y + 7, x + 5, y + 5, x + 11, y + 4 - f * 0.4, x + 15, y - 3 - f, x + 6, y - 1], '#1a1326'); circle(c, x, y + 1, 3.2, '#1a1326');
+      }
+      c.globalAlpha = 1;
+    }
   }
 
   // standing decorations (trees, rocks, torches) drawn in the y-sorted pass
@@ -84,6 +197,7 @@
     const th = THEMES[G.map.theme], s = d.s;
     if (d.k < 0.55) return;
     for (const t of G.towers) if (Math.hypot(t.x - d.x, t.y - d.y) < 44) return;
+    if (HOLIDAY_DECOR[G.map.theme]) { HOLIDAY_DECOR[G.map.theme](c, d.x, d.y, s, d.k); return; }
     if (d.k > 0.8 && G.map.theme === 'xmas') { // present
       const col = ['#c93a3a', '#3f9460', '#3b5fa8'][Math.floor(d.k * 100) % 3], w = 13 * s;
       shadow(c, d.x + 2, d.y + 3, w * 1.2);
@@ -341,7 +455,7 @@
   function drawCastle(c) {
     const k = G.castle, x = k.x, y = k.y, A = k.tiers[0];
     ell(c, x + 4, y + 30, 66, 22, 'rgba(0,0,0,0.22)');
-    const stone = G.map.theme === 'dungeon' ? '#8f8ba8' : '#d9d2c1', dark = shade(stone, -0.1), roof = G.map.theme === 'xmas' ? '#c93a3a' : '#3b5fa8';
+    const stone = G.map.theme === 'dungeon' ? '#8f8ba8' : '#d9d2c1', dark = shade(stone, -0.1), roof = THEMES[G.map.theme].roof || (G.map.theme === 'xmas' ? '#c93a3a' : '#3b5fa8');
     rr(c, x - 50, y - 26, 100, 56, 4, stone); rr(c, x - 50, y - 26, 30, 56, 4, dark);
     for (let i = 0; i < 6; i++) rr(c, x - 50 + i * 17.6, y - 35, 12, 11, 2, stone);
     rr(c, x - 12, y + 4, 24, 26, 10, '#5c3d24'); rr(c, x - 9, y + 8, 18, 22, 8, '#3d2817');
@@ -368,6 +482,7 @@
   // Draws an enemy facing +x at the origin. Used on the map and for UI icons.
   TD.drawEnemy = function (c, type, r, time) {
     const col = ECOL[type], dk = shade(col, -0.12), t = time || 0, walk = Math.sin(t * 12) * 2;
+    if (HOLIDAY_BOSS[type]) { HOLIDAY_BOSS[type](c, r, t, walk, dk); return; }
     if (type === 'goblin' || type === 'scout') {
       poly(c, [-2, -r + 2, -r - 5, -r - 2, -4, -2], dk); poly(c, [-2, r - 2, -r - 5, r + 2, -4, 2], dk);
       circle(c, 0, 0, r, col); circle(c, r * 0.4, -r * 0.35, 1.8, '#1d2233'); circle(c, r * 0.4, r * 0.35, 1.8, '#1d2233');
@@ -462,6 +577,34 @@
     }
   };
 
+  // Holiday bosses, drawn facing +x like every other enemy.
+  const HOLIDAY_BOSS = {
+    fathertime(c, r, t, walk, dk) {
+      poly(c, [0, -r, -r * 1.5, -r * 0.6, -r * 1.2 + walk, 0, -r * 1.5, r * 0.6, 0, r], dk);
+      circle(c, 0, 0, r, '#4a5aa8'); circle(c, -r * 0.1, 0, r * 0.72, '#f6efdc'); c.strokeStyle = '#f2c14e'; c.lineWidth = 3; c.beginPath(); c.arc(-r * 0.1, 0, r * 0.72, 0, TAU); c.stroke();
+      for (let i = 0; i < 12; i++) circle(c, -r * 0.1 + Math.cos(i * 0.5236) * r * 0.58, Math.sin(i * 0.5236) * r * 0.58, i % 3 ? 1.1 : 2, '#4b3d28');
+      c.strokeStyle = '#2b2118'; c.lineCap = 'round'; [[t * 2, 0.5, 2], [t * 0.35, 0.34, 3]].forEach(([a, l, w]) => { c.lineWidth = w; c.beginPath(); c.moveTo(-r * 0.1, 0); c.lineTo(-r * 0.1 + Math.cos(a) * r * l, Math.sin(a) * r * l); c.stroke(); });
+      circle(c, r * 0.8, 0, r * 0.36, '#f1c9a5'); poly(c, [r * 0.85, -r * 0.34, r * 1.75, walk, r * 0.85, r * 0.34], '#f4f1ea'); circle(c, r * 0.86, -4, 1.7, '#1d2233'); circle(c, r * 0.86, 4, 1.7, '#1d2233');
+      rr(c, r * 0.1, r + 2, r * 1.3, 3, 1, '#6b4a2e'); poly(c, [r * 1.35, r + 4, r * 1.5, r * 0.45, r * 1.05, r * 0.15, r * 1.25, r * 0.6], '#d9dde6');
+    },
+    bunny(c, r, t, walk) {
+      const fur = '#f3e6ec', sh = '#dcc6d1';
+      ell(c, -r * 0.55, -r * 0.8 + walk, r * 0.5, r * 0.26, sh); ell(c, -r * 0.55, r * 0.8 - walk, r * 0.5, r * 0.26, sh); circle(c, -r * 1.05, 0, r * 0.3, '#fff');
+      ell(c, -r * 0.1, 0, r, r * 0.85, fur); circle(c, r * 0.6, 0, r * 0.56, fur);
+      [1, -1].forEach(s => { c.save(); c.translate(r * 0.35, s * r * 0.3); c.rotate(s * (2.72 + Math.sin(t * 6) * 0.07)); ell(c, r * 0.62, 0, r * 0.75, r * 0.2, fur); ell(c, r * 0.62, 0, r * 0.55, r * 0.1, '#ff9dbb'); c.restore(); });
+      circle(c, r * 0.78, -r * 0.24, 3.4, '#e0334c'); circle(c, r * 0.78, r * 0.24, 3.4, '#e0334c'); c.strokeStyle = '#7a4a5a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(r * 0.92, -r * 0.44); c.lineTo(r * 0.66, -r * 0.12); c.moveTo(r * 0.92, r * 0.44); c.lineTo(r * 0.66, r * 0.12); c.stroke();
+      circle(c, r * 1.12, 0, 3, '#ff7a9c'); rr(c, r * 1.14, -4, 6, 3.6, 1, '#fff'); rr(c, r * 1.14, 0.4, 6, 3.6, 1, '#fff');
+    },
+    pumpkin(c, r, t, walk) {
+      poly(c, [-r * 0.2, -r, -r * 1.6, -r * 0.7 + walk, -r * 1.2, 0, -r * 1.6, r * 0.7 - walk, -r * 0.2, r], '#3a2452');
+      for (let i = 0; i < 5; i++) ell(c, 0, (i - 2) * r * 0.38, r * 0.95 - Math.abs(i - 2) * r * 0.14, r * 0.3, i % 2 ? '#cf6d1d' : '#ee8f35');
+      const g = 'rgba(255,226,110,' + (0.8 + Math.sin(t * 9) * 0.2) + ')';
+      [1, -1].forEach(s => poly(c, [r * 0.62, s * r * 0.16, r * 0.3, s * r * 0.3, r * 0.6, s * r * 0.58], g));
+      poly(c, [r * 0.72, -r * 0.42, r * 0.92, -r * 0.2, r * 0.78, -r * 0.1, r * 0.95, 0, r * 0.78, r * 0.1, r * 0.92, r * 0.2, r * 0.72, r * 0.42, r * 0.7, 0], g);
+      for (let i = -2; i <= 2; i++) poly(c, [-r * 0.15, i * 9 - 5, -r * 0.62, i * 9, -r * 0.15, i * 9 + 5], '#f2c14e'); rr(c, -r * 0.2, -22, 6, 44, 2, '#f2c14e'); circle(c, -r * 0.1, 0, 3, '#c93a3a');
+    },
+  };
+
   function drawEnemy(c, e) {
     const lift = e.flying ? 18 : 0, bob = e.flying ? Math.sin(G.time * 5 + e.born * 9) * 2 : e.hopT > 0 ? -Math.sin((e.hopT / 0.3) * Math.PI) * (e.def.boss ? 4 : 11) : 0;
     ell(c, e.x + 2, e.y + e.r * 0.7, e.r * (e.flying ? 0.7 : 1), e.r * 0.4, 'rgba(0,0,0,0.22)');
@@ -477,6 +620,7 @@
       const k = e.r / 10, hy = -e.r * 0.75;
       poly(c, [-6 * k, hy, 1 * k, hy - 12 * k, 6 * k, hy], '#d83a3a'); rr(c, -7 * k, hy - 2 * k, 14 * k, 4 * k, 2 * k, '#fff'); circle(c, 2 * k, hy - 12 * k, 2.6 * k, '#fff');
     }
+    else if (HOLIDAY_DECOR[G.map.theme] && e.type !== 'spiderling' && !HOLIDAY_BOSS[e.type]) { c.save(); c.translate(0, -e.r * 0.75); holidayHat(c, G.map.theme, Math.min(1.9, e.r / 10)); c.restore(); }
     c.globalAlpha = 1;
     if (e.slowT > 0) { c.strokeStyle = '#9ad8ff'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, e.r + 2, 0, TAU); c.stroke(); }
     if (e.burnT > 0) { const f = Math.sin(G.time * 18 + e.born) * 2; poly(c, [-4, -e.r, 0, -e.r - 10 - f, 4, -e.r], '#ff8a3c'); }
@@ -549,6 +693,7 @@
       c.fillText('Hero returns in ' + Math.ceil(h.down), h.homeX, h.homeY - 4); c.globalAlpha = 1; return;
     }
     TD.drawHero(c, h.x, h.y, h.face, G.time, h.moving, h.swing, h.angle, G.map.theme === 'xmas');
+    if (HOLIDAY_DECOR[G.map.theme]) { c.save(); c.translate(h.x, h.y - 33 + (h.moving ? Math.sin(G.time * 14) * 2 : Math.sin(G.time * 2.5) * 0.8)); holidayHat(c, G.map.theme, 1); c.restore(); }
     if (h.forge) forgeMark(c, h.x, h.y - 62);
     const max = TD.heroMaxHp();
     if (h.hp < max) { rr(c, h.x - 19, h.y - 50, 38, 6, 3, 'rgba(0,0,0,0.6)'); rr(c, h.x - 18, h.y - 49, 36 * Math.max(0, h.hp / max), 4, 2, '#6ed36e'); }
@@ -754,6 +899,7 @@
       c.imageSmoothingEnabled = true; c.drawImage(light, 0, 0, W, H);
     }
 
+    drawFestivity(c, G.map.theme);
     if (G.map.theme === 'xmas') { // snowfall
       c.fillStyle = 'rgba(255,255,255,0.85)';
       for (let i = 0; i < 90; i++) {
