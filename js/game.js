@@ -198,8 +198,8 @@
     wave.groups.forEach(g => { for (let i = 0; i < g.count; i++) G.queue.push({ t: g.delay + i * g.gap, type: g.type, path: g.path, hpMul: g.hpMul }); });
     G.queue.sort((a, b) => a.t - b.t);
     if (wave.raid) { setBanner(TD.ENEMIES[wave.boss].name + ' raids the keep', (wave.raid > 1 ? 'Raid ' + wave.raid + '  ·  stronger than before, with ' : 'He brings ') + wave.escort + ' minions', true); TD.sfx('boss'); }
-    else if (wave.boss && wave.boss !== 'demon') { setBanner(TD.ENEMIES[wave.boss].name, 'Boss approaching!', true); TD.sfx('boss'); }
-    else { setBanner('Night ' + (G.night + 1), wave.boss ? 'A Demon Lord leads the raid' : 'They are coming', !!wave.boss); TD.sfx('horn'); }
+    else if (wave.boss && !TD.ENEMIES[wave.boss].mini) { setBanner(TD.ENEMIES[wave.boss].name, 'Boss approaching!', true); TD.sfx('boss'); }
+    else { const mini = TD.ENEMIES[wave.boss]; setBanner(mini ? mini.name + ' leads the raid' : 'Night ' + (G.night + 1), mini ? mini.hint : 'They are coming', !!mini); TD.sfx('horn'); }
   };
 
   function endNight() {
@@ -223,6 +223,7 @@
     G.next = TD.genWave(G.map, G.night + 1);
     G.autoT = 2.5; G.uiDirty = true;
     if (G.next.fresh.length) { G.gold += 100; setBanner('A new road has opened', 'Enemies will also come from the ' + TD.sideOf(G.paths[G.next.fresh[0]]) + ' tonight  ·  +' + (income + 100) + ' gold with war chest', true); }
+    else if (G.next.boss && TD.ENEMIES[G.next.boss].mini) setBanner(TD.ENEMIES[G.next.boss].name + ' comes tonight', TD.ENEMIES[G.next.boss].hint + '  ·  +' + income + ' gold', true);
     else setBanner('Dawn', 'Night ' + G.night + ' survived  ·  +' + income + ' gold  ·  ' + TD.threatText(G.next), false);
     TD.saveRun();
     TD.sfx('dawn');
@@ -361,7 +362,7 @@
       type, def, path: pathIdx, d: d || 0, off: off != null ? off : (Math.random() * 2 - 1) * (def.boss ? 0 : 11),
       hp, maxHp: hp, speed: def.speed * (G.map.pace || 1) * (0.94 + Math.random() * 0.12), r: def.r, armor: def.armor || 0, ward: def.ward || 0,
       flying: !!def.flying, cloak: !!def.cloak, alive: true, slowT: 0, slowF: 0, burnT: 0, burnDps: 0, poisonT: 0, poisonDps: 0,
-      stunT: 0, hasteT: 0, abT: 2 + Math.random() * 2, hitT: 0, x: 0, y: 0, dx: 1, dy: 0, rem: 0, born: G.time, revealed: false,
+      stunT: 0, hasteT: 0, shroudT: 0, diveT: 0, abT: 2 + Math.random() * 2, hitT: 0, x: 0, y: 0, dx: 1, dy: 0, rem: 0, born: G.time, revealed: false,
     };
     placeEnemy(e);
     G.enemies.push(e);
@@ -411,12 +412,19 @@
     if (G.fury) sp *= G.fury; // a night that drags on: no slowing, and they speed up
     else if (e.slowT > 0) { e.slowT -= dt; sp *= 1 - e.slowF; }
     if (e.hasteT > 0) { e.hasteT -= dt; sp *= 1.25; }
+    if (e.diveT > 0) { e.diveT -= dt; sp *= 2.4; }
+    if (e.shroudT > 0) e.shroudT -= dt;
+    e.cloak = !!e.def.cloak || e.shroudT > 0;
     if (e.burnT > 0) { e.burnT -= dt; hurt(e, e.burnDps * dt, 'true', e.burnSrc); }
     if (e.poisonT > 0) { e.poisonT -= dt; hurt(e, e.poisonDps * dt, 'true', e.poisonSrc); }
     if (!e.alive) return;
     if (e.stunT > 0 && !G.fury) e.stunT -= dt; else e.d += sp * dt;
     const def = e.def;
-    if (def.heal || def.haste || def.teleport || def.brood || def.freeze) {
+    if (def.regen && e.hp < e.maxHp && !(e.burnT > 0 || e.poisonT > 0)) {
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * def.regen * dt);
+      if (Math.random() < dt * 5) spark(e.x, e.y - e.r, '#7dffb0', 40);
+    }
+    if (def.heal || def.haste || def.teleport || def.brood || def.freeze || def.summon || def.shroud || def.dive) {
       e.abT -= dt;
       if (e.abT <= 0) {
         if (def.heal) {
@@ -427,6 +435,17 @@
         } else if (def.haste) {
           e.abT = 0.5;
           for (const o of G.enemies) if (o !== e && o.alive && Math.hypot(o.x - e.x, o.y - e.y) < 130) o.hasteT = 0.7;
+        } else if (def.summon) {
+          e.abT = 5;
+          fx({ kind: 'ring', x: e.x, y: e.y, r: 45, life: 0.5, color: '#f2c14e' });
+          for (let i = 0; i < def.summon[1]; i++) spawn(def.summon[0], e.path, Math.max(0, e.d + 14 - i * 28), (i % 2 ? -1 : 1) * 12);
+        } else if (def.shroud) {
+          e.abT = 0.5;
+          for (const o of G.enemies) if (o !== e && o.alive && Math.hypot(o.x - e.x, o.y - e.y) < 110) o.shroudT = 0.8;
+        } else if (def.dive) {
+          e.abT = 5; e.diveT = 1;
+          fx({ kind: 'ring', x: e.x, y: e.y - 18, r: 45, life: 0.4, color: '#ffe28a' });
+          TD.sfx('zap');
         } else if (def.teleport) {
           e.abT = 8;
           fx({ kind: 'ring', x: e.x, y: e.y, r: 50, life: 0.4, color: '#c58cff' });
@@ -584,7 +603,7 @@
     for (const e of G.enemies) {
       if (!e.alive || e.flying || Math.hypot(e.x - t.x, e.y - t.y) > s.range + e.r) continue;
       e.hopT = 0.3;
-      if (s.push && mul === 1 && !G.fury && !e.def.boss) e.d = Math.max(0, e.d - s.push);
+      if (s.push && mul === 1 && !G.fury && !e.def.boss && !e.def.steady) e.d = Math.max(0, e.d - s.push);
     }
     fx({ kind: 'quake', x: t.x, y: t.y + 6, r: s.range, life: mul === 1 ? 0.9 : 0.6, seed: Math.random() * 6.28, color: s.huge ? '#ffb347' : '#6b5138' });
     G.shake = Math.max(G.shake, (s.huge ? 0.26 : 0.16) * mul);
@@ -696,11 +715,11 @@
 
   function applyStatus(e, s, src) {
     if (!e.alive) return;
-    const boss = e.def.boss;
-    if (s.slow && (e.slowT <= 0 || s.slow >= e.slowF)) { e.slowF = boss ? s.slow * 0.5 : s.slow; e.slowT = s.slowT; }
+    const boss = e.def.boss, steady = e.def.steady;
+    if (s.slow && !steady && (e.slowT <= 0 || s.slow >= e.slowF)) { e.slowF = boss ? s.slow * 0.5 : s.slow; e.slowT = s.slowT; }
     if (s.burn && s.burnT !== 0) { e.burnDps = Math.max(e.burnT > 0 ? e.burnDps : 0, s.burn); e.burnT = s.burnT || 3; e.burnSrc = src; }
     if (s.poison) { e.poisonDps = Math.max(e.poisonT > 0 ? e.poisonDps : 0, s.poison); e.poisonT = s.poisonT || 4; e.poisonSrc = src; }
-    if (s.stun) e.stunT = Math.max(e.stunT, boss ? s.stun * 0.25 : s.stun);
+    if (s.stun && !steady) e.stunT = Math.max(e.stunT, boss ? s.stun * 0.25 : s.stun);
   }
 
   function splash(x, y, r, dmg, p) {
@@ -747,10 +766,10 @@
           fx({ kind: 'line', x: from.x, y: from.y, x2: best.x, y2: best.y, life: 0.18, color: '#bfe6ff' });
           hurt(best, p.dmg * 0.7, 'magic', p.src);
           applyStatus(best, s, p.src);
-          if (s.push && !G.fury && best.alive && !best.def.boss) best.d = Math.max(0, best.d - s.push);
+          if (s.push && !G.fury && best.alive && !best.def.boss && !best.def.steady) best.d = Math.max(0, best.d - s.push);
           hit.push(best); from = best;
         }
-        if (s.push && !G.fury && e.alive && !e.def.boss) e.d = Math.max(0, e.d - s.push);
+        if (s.push && !G.fury && e.alive && !e.def.boss && !e.def.steady) e.d = Math.max(0, e.d - s.push);
       }
     } else if (p.kind === 'shell' || p.kind === 'rock' || p.kind === 'bomb') {
       const x = e ? e.x : p.tx, y = e ? e.y : p.ty;
