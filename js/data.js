@@ -178,8 +178,27 @@
         ] },
       ],
     },
+    // An airship. It has no footprint on the ground, so it may be moored anywhere, even over a road. range is
+    // how far from its mooring it may fly; fly is its speed in pixels per second. It drops bombs straight down.
+    sky: {
+      name: 'Sky Ship', cost: 200, key: '0',
+      desc: 'A flying tower! Sails out over enemies in its circle and drops bombs on them. Hits flyers. Can be placed over a road, and Krampus cannot freeze it.',
+      base: { dmg: 28, range: 165, rate: 1.2, type: 'explosive', air: true, splash: 44, fly: 120, bombs: 1, ships: 1 },
+      paths: [
+        { name: 'Bombardier', ups: [
+          { name: 'Big Bombs', cost: 130, desc: '+14 damage, wider blast', fn: s => { s.dmg += 14; s.splash = 58; } },
+          { name: 'Fire Bombs', cost: 260, desc: 'Bombs set enemies ablaze and leave burning ground', fn: s => { s.burn = 10; s.burnT = 3; s.zone = 3; s.fire = true; } },
+          { name: 'Carpet Bomber', cost: 720, desc: 'Drops 3 bombs along the road at once, 60 damage each', fn: s => { s.bombs = 3; s.dmg = 60; } },
+        ] },
+        { name: 'Captain', ups: [
+          { name: 'Swift Sails', cost: 110, desc: 'Flies 50% faster and 45 further', fn: s => { s.fly *= 1.5; s.range += 45; } },
+          { name: "Crow's Nest", cost: 190, desc: 'Sees cloaked enemies, bombs 25% faster', fn: s => { s.detect = true; s.rate *= 0.75; } },
+          { name: 'Sky Fleet', cost: 640, desc: 'Two more ships join, each hunting its own target. +10 damage', fn: s => { s.ships = 3; s.dmg += 10; } },
+        ] },
+      ],
+    },
   };
-  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm', 'builder', 'shaker', 'smith'];
+  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm', 'builder', 'shaker', 'smith', 'sky'];
 
   // The castle is upgraded like a tower (both paths can be maxed).
   TD.CASTLE = {
@@ -212,17 +231,23 @@
     shaman: { name: 'Shaman', hp: 70, speed: 44, gold: 16, cost: 3.5, leak: 2, r: 10, gap: 1.8, ward: 0.6, heal: true, tip: 'Heals other enemies nearby and resists magic.' },
     wraith: { name: 'Wraith', hp: 60, speed: 60, gold: 14, cost: 3, leak: 2, r: 10, gap: 1.0, cloak: true, tip: 'Cloaked. Only ninjas, Eagle Eye archers, the keep and your hero can reveal it.' },
     ogre: { name: 'Ogre', hp: 380, speed: 28, gold: 30, cost: 8, leak: 4, r: 17, gap: 2.4, melee: 8, split: ['goblin', 3], tip: 'Huge. Goblins tumble out when it falls.' },
-    demon: { name: 'Demon Lord', hp: 750, speed: 26, gold: 120, cost: 30, leak: 6, r: 20, gap: 4, melee: 12, haste: true, mini: true, tip: 'Mini-boss. Speeds up enemies around it.' },
+    demon: { name: 'Demon Lord', hp: 750, speed: 26, gold: 120, cost: 30, leak: 6, r: 20, gap: 4, melee: 12, haste: true, mini: true, tip: 'Mini-boss. Speeds up enemies around it.', hint: 'He speeds up every enemy around him' },
+    // Mini-bosses. Each has one trick and one answer to it; hint is the banner line that warns the player.
+    king: { name: 'Goblin King', hp: 480, speed: 27, gold: 110, cost: 30, leak: 6, r: 17, gap: 4, melee: 8, summon: ['goblin', 2], mini: true, tip: 'Mini-boss. Keeps calling goblins to his side. Splash damage clears them.', hint: 'He keeps calling more goblins. Bring splash damage' },
+    golem: { name: 'Stone Golem', hp: 620, speed: 21, gold: 130, cost: 30, leak: 6, r: 22, gap: 4, armor: 8, melee: 14, steady: true, mini: true, tip: 'Mini-boss. Rock-hard armour, and cannot be slowed, stunned or pushed. Use magic or explosives.', hint: 'Nothing slows or stuns it. Bring magic or explosives' },
+    griffin: { name: 'Storm Griffin', hp: 270, speed: 25, gold: 130, cost: 30, leak: 5, r: 19, gap: 4, flying: true, dive: true, mini: true, tip: 'Mini-boss. Flies, and swoops forward in sudden bursts. Needs towers that hit flyers.', hint: 'It flies and swoops. Bring towers that hit flyers' },
+    phantom: { name: 'Phantom', hp: 480, speed: 32, gold: 130, cost: 30, leak: 6, r: 17, gap: 4, cloak: true, shroud: true, mini: true, tip: 'Mini-boss. Cloaked, and hides every enemy near it. Send your hero, ninjas or Eagle Eye archers.', hint: 'It hides enemies near it. Send your hero to reveal them' },
+    troll: { name: 'Cave Troll', hp: 680, speed: 25, gold: 130, cost: 30, leak: 6, r: 21, gap: 4, melee: 14, regen: 0.02, mini: true, tip: 'Mini-boss. Heals itself all the time, unless it is burning or poisoned.', hint: 'It heals itself. Fire and poison stop that' },
     spiderling: { name: 'Spiderling', hp: 14, speed: 95, gold: 1, cost: 0.4, leak: 1, r: 6, gap: 0.25, tip: 'Tiny, fast, numerous.' },
     robot: { name: 'Giant Robot', hp: 950, speed: 20, gold: 300, cost: 60, leak: 99, r: 28, armor: 5, melee: 16, boss: true, tip: 'Boss. Heavily armoured.' },
     dragon: { name: 'Mountain Dragon', hp: 800, speed: 27, gold: 350, cost: 60, leak: 99, r: 30, flying: true, boss: true, tip: 'Boss. Flies over everything.' },
     lich: { name: 'Dungeon Lich', hp: 800, speed: 24, gold: 400, cost: 60, leak: 99, r: 24, ward: 0.4, teleport: true, boss: true, tip: 'Boss. Blinks forward and raises minions.' },
     krampus: { name: 'Krampus', hp: 1150, speed: 22, gold: 500, cost: 60, leak: 99, r: 28, melee: 16, freeze: true, boss: true, tip: 'Boss. Freezes nearby towers solid.' },
     // Holiday bosses. rewind: once, below this share of health, he turns back time: he returns down the road and heals.
-    // hop: distance leapt along the road. summon: [enemy, how many, seconds between].
+    // hop: distance leapt along the road.
     fathertime: { name: 'Father Time', hp: 850, speed: 22, gold: 350, cost: 60, leak: 99, r: 27, melee: 10, haste: true, rewind: 0.4, boss: true, intro: 'He hurries his army along, and can turn back time once', tip: 'Boss. Speeds up his army and turns back time once.' },
-    bunny: { name: 'Big Bad Bunny', hp: 850, speed: 17, gold: 350, cost: 60, leak: 99, r: 28, melee: 12, hop: 55, summon: ['scout', 1, 5], boss: true, intro: 'It leaps down the road and lays eggs that hatch into Scouts', tip: 'Boss. Leaps forward and lays eggs that hatch into Scouts.' },
-    pumpkin: { name: 'Pumpkin King', hp: 950, speed: 21, gold: 400, cost: 60, leak: 99, r: 29, melee: 14, summon: ['wraith', 1, 6], boss: true, intro: 'He calls cloaked ghosts out of the ground', tip: 'Boss. Calls cloaked Wraiths out of the ground.' },
+    bunny: { name: 'Big Bad Bunny', hp: 850, speed: 17, gold: 350, cost: 60, leak: 99, r: 28, melee: 12, hop: 55, summon: ['scout', 1], boss: true, intro: 'It leaps down the road and lays eggs that hatch into Scouts', tip: 'Boss. Leaps forward and lays eggs that hatch into Scouts.' },
+    pumpkin: { name: 'Pumpkin King', hp: 950, speed: 21, gold: 400, cost: 60, leak: 99, r: 29, melee: 14, summon: ['wraith', 1], boss: true, intro: 'He calls cloaked ghosts out of the ground', tip: 'Boss. Calls cloaked Wraiths out of the ground.' },
     queen: { name: 'Spider Queen', hp: 1700, speed: 22, gold: 500, cost: 60, leak: 99, r: 30, brood: true, melee: 16, split: ['spiderling', 26], boss: true, tip: 'Final boss. Bursts into a swarm.' },
   };
 
@@ -245,7 +270,7 @@
     },
     {
       id: 1, name: 'Greenfield', desc: 'Quiet farmland, until a second road opens behind you.', theme: 'meadow',
-      nights: 10, gold: 300, income: 70, pace: 0.9, lives: 20, budget: 8, hp: 1.2, boss: 'robot', minis: [8],
+      nights: 10, gold: 300, income: 70, pace: 0.9, lives: 20, budget: 8, hp: 1.2, boss: 'robot', minis: [5, 8], miniPool: ['king', 'demon'],
       unlock: [['goblin', 1], ['scout', 3], ['orc', 4], ['wyvern', 7], ['ogre', 9]],
       castle: { x: 800, y: 380 },
       paths: [
@@ -256,7 +281,7 @@
     },
     {
       id: 2, name: 'Mountain Pass', desc: 'Two mountain trails, then a third over the summit.', theme: 'mountain',
-      nights: 12, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 5.2, hp: 1.4, boss: 'dragon', minis: [5, 9],
+      nights: 12, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 5.2, hp: 1.4, boss: 'dragon', minis: [5, 8, 10], miniPool: ['golem', 'griffin', 'demon'],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 4], ['shaman', 6], ['ogre', 7], ['wraith', 8]],
       castle: { x: 640, y: 400 },
       paths: [
@@ -268,7 +293,7 @@
     },
     {
       id: 3, name: 'Dark Dungeon', desc: 'The keep sits at the heart of the maze. Four ways in.', theme: 'dungeon',
-      nights: 12, gold: 480, income: 110, pace: 0.85, lives: 20, budget: 7, hp: 1.3, boss: 'lich', minis: [4, 8],
+      nights: 12, gold: 480, income: 110, pace: 0.85, lives: 20, budget: 7, hp: 1.3, boss: 'lich', minis: [4, 8, 10], miniPool: ['demon', 'phantom', 'troll'],
       unlock: [['goblin', 1], ['orc', 2], ['scout', 4], ['wraith', 5], ['wyvern', 6], ['shaman', 7], ['ogre', 8]],
       castle: { x: 640, y: 350 },
       paths: [
@@ -281,7 +306,7 @@
     },
     {
       id: 4, name: 'Castle Siege', desc: 'Four roads from the first night, then a fifth. One last stand.', theme: 'siege',
-      nights: 15, gold: 560, income: 140, pace: 0.75, lives: 20, budget: 5.4, hp: 1.4, boss: 'queen', minis: [5, 9, 12],
+      nights: 15, gold: 560, income: 140, pace: 0.75, lives: 20, budget: 5.4, hp: 1.4, boss: 'queen', minis: [4, 6, 9, 11, 13], miniPool: ['king', 'golem', 'griffin', 'troll', 'phantom'],
       unlock: [['goblin', 1], ['scout', 1], ['orc', 2], ['wyvern', 3], ['wraith', 4], ['shaman', 5], ['ogre', 6], ['spiderling', 8]],
       castle: { x: 640, y: 370 },
       paths: [
@@ -295,7 +320,7 @@
     },
     {
       id: 5, name: 'Winterfest', desc: 'Endless. A new road every 5 nights. How long can you hold?', theme: 'xmas', bonus: true, holiday: true, endless: true,
-      nights: Infinity, gold: 320, income: 80, pace: 0.85, lives: 20, budget: 6, hp: 1.35, boss: 'krampus', minis: [4, 8],
+      nights: Infinity, gold: 320, income: 80, pace: 0.85, lives: 20, budget: 6, hp: 1.35, boss: 'krampus', minis: [], miniPool: ['king', 'golem', 'demon', 'griffin', 'troll', 'phantom'],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 6], ['wraith', 8], ['shaman', 10], ['ogre', 12], ['spiderling', 14]],
       castle: { x: 1050, y: 360 },
       paths: [
@@ -312,7 +337,7 @@
     {
       // The road circles the keep like the hand of a clock.
       id: 7, name: 'Midnight Square', desc: "New Year's Eve. The road circles the keep like a clock hand, and Father Time is coming.", theme: 'newyear', bonus: true, holiday: true, cheer: 'Happy New Year!',
-      nights: 10, gold: 320, income: 75, pace: 0.9, lives: 20, budget: 7.5, hp: 1.3, boss: 'fathertime', minis: [6],
+      nights: 10, gold: 320, income: 75, pace: 0.9, lives: 20, budget: 7.5, hp: 1.3, boss: 'fathertime', minis: [6], miniPool: ['king'],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 4], ['wyvern', 6], ['shaman', 7], ['ogre', 8]],
       castle: { x: 640, y: 350 },
       paths: [
@@ -324,7 +349,7 @@
     {
       // Three roads that draw a painted egg: over the top, zigzag through the middle, round the bottom.
       id: 8, name: 'Egg Hollow', desc: 'Easter. Three roads draw a painted egg, and a very big bunny hops down one of them.', theme: 'easter', bonus: true, holiday: true, cheer: 'The eggs are safe!',
-      nights: 10, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 6.5, hp: 1.3, boss: 'bunny', minis: [5, 8],
+      nights: 10, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 6.5, hp: 1.3, boss: 'bunny', minis: [5, 8], miniPool: ['troll', 'griffin'],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 5], ['ogre', 7], ['wraith', 8]],
       castle: { x: 1020, y: 355 },
       paths: [
@@ -332,11 +357,11 @@
         [[170, -40], [175, 80], [250, 175], [430, 135], [620, 150], [760, 225], [810, 355], [940, 360]],
         [[170, 760], [175, 640], [270, 560], [450, 575], [630, 560], [760, 480], [810, 355], [940, 360]],
       ],
-      air: [[[1340, 640], [1200, 560], [1100, 450], [1040, 380]]],
+      air: [[[1340, 660], [1060, 600], [860, 480], [960, 370]]],
     },
     {
       id: 9, name: 'Spooky Hollow', desc: 'Halloween. Ghosts drift through the graveyard. Bring ninjas for the Pumpkin King.', theme: 'halloween', bonus: true, holiday: true, cheer: 'Trick or treat!',
-      nights: 10, gold: 360, income: 80, pace: 0.85, lives: 20, budget: 8.5, hp: 1.9, boss: 'pumpkin', minis: [4, 8],
+      nights: 10, gold: 360, income: 80, pace: 0.85, lives: 20, budget: 8.5, hp: 1.9, boss: 'pumpkin', minis: [4, 8], miniPool: ['demon', 'phantom'],
       unlock: [['goblin', 1], ['scout', 2], ['wraith', 3], ['orc', 4], ['spiderling', 5], ['wyvern', 6], ['shaman', 7], ['ogre', 9]],
       castle: { x: 260, y: 370 },
       paths: [
@@ -391,6 +416,15 @@
   // Roads attacked on night n: every road that has opened.
   TD.activeRoads = function (map, n) { return map.paths.map((_, i) => i).filter(i => TD.roadOpens(map, i) <= n); };
 
+  // Which mini-boss leads night n, or null. minis: the nights they come (endless realms: every night
+  // ending in 5 or 8); miniPool: who comes, in order, starting over at the end. Without a pool, all take turns.
+  TD.miniFor = function (map, n) {
+    const i = map.endless ? (n % 10 === 5 ? Math.floor(n / 10) * 2 : n % 10 === 8 ? Math.floor(n / 10) * 2 + 1 : -1) : (map.minis || []).indexOf(n);
+    if (i < 0) return null;
+    const pool = map.miniPool || Object.keys(TD.ENEMIES).filter(t => TD.ENEMIES[t].mini && (!TD.ENEMIES[t].flying || (map.air || []).length));
+    return pool[i % pool.length];
+  };
+
   TD.genWave = function (map, n) {
     const rnd = TD.rng(map.id * 977 + n * 131);
     const P = map.paths.length;
@@ -408,12 +442,12 @@
     const laneFor = type => (TD.ENEMIES[type].flying && airN ? P + Math.floor(rnd() * airN) : lane());
     let boss = null;
     if (map.endless ? n % 10 === 0 : n === map.nights) boss = map.boss;
-    else if (map.endless ? n % 5 === 0 : map.minis.includes(n)) boss = 'demon';
+    else boss = TD.miniFor(map, n);
     let raid = 0;
     if (boss) {
-      const bg = { type: boss, count: 1, gap: 1, delay: 7, path: boss === 'demon' ? lane() : TD.ENEMIES[boss].flying && airN ? P : 0 };
+      const bg = { type: boss, count: 1, gap: 1, delay: 7, path: TD.ENEMIES[boss].mini ? laneFor(boss) : TD.ENEMIES[boss].flying && airN ? P : 0 };
       groups.push(bg);
-      budget *= boss === 'demon' ? 0.65 : 0.7;
+      budget *= TD.ENEMIES[boss].mini ? 0.65 : 0.7;
       if (map.endless && boss === map.boss) {
         // A raid: the boss returns a little stronger each time, with a bigger escort on his road.
         raid = n / 10;
