@@ -404,6 +404,10 @@
   // hpA/hpB and bA/bB: per-night growth of enemy health and of wave size.
   // furyAt: seconds into a night after which enemies can no longer be slowed or pushed back.
   TD.ENDLESS = { furyAt: 150, hardFrom: 35, hardRate: 1.12, raidHp: 2.3, raidGrow: 1.5, hpA: 0.07, hpB: 0.002, bA: 0.45, bB: 0.035 };
+  // Bonus play: once a realm is won, the player may hold on for as long as they can. Per night past the
+  // realm's last one, enemy health multiplies by hpRate and the crowd grows by the share crowd.
+  // The realm's boss raids every 10 bonus nights, with mini-bosses in between (see TD.miniFor).
+  TD.BONUS = { hpRate: 1.14, crowd: 0.03 };
   // Titles earned by nights survived in an endless realm.
   TD.RANKS = [[0, 'Snow Scout'], [10, 'Hearth Guard'], [20, 'Winter Warden'], [30, 'Frostbreaker'], [50, "Krampus's Bane"], [75, 'Legend of Winterfest']];
   TD.rankOf = n => TD.RANKS.filter(r => r[0] <= n).pop();
@@ -416,10 +420,10 @@
   // Roads attacked on night n: every road that has opened.
   TD.activeRoads = function (map, n) { return map.paths.map((_, i) => i).filter(i => TD.roadOpens(map, i) <= n); };
 
-  // Which mini-boss leads night n, or null. minis: the nights they come (endless realms: every night
-  // ending in 5 or 8); miniPool: who comes, in order, starting over at the end. Without a pool, all take turns.
-  TD.miniFor = function (map, n) {
-    const i = map.endless ? (n % 10 === 5 ? Math.floor(n / 10) * 2 : n % 10 === 8 ? Math.floor(n / 10) * 2 + 1 : -1) : (map.minis || []).indexOf(n);
+  // Which mini-boss leads night n, or null. minis: the nights they come (neverEnding: every night
+  // ending in 5 or 8, with n counted from the start of bonus play); miniPool: who comes, in order, starting over at the end. Without a pool, all take turns.
+  TD.miniFor = function (map, n, neverEnding) {
+    const i = neverEnding ? (n % 10 === 5 ? Math.floor(n / 10) * 2 : n % 10 === 8 ? Math.floor(n / 10) * 2 + 1 : -1) : (map.minis || []).indexOf(n);
     if (i < 0) return null;
     const pool = map.miniPool || Object.keys(TD.ENEMIES).filter(t => TD.ENEMIES[t].mini && (!TD.ENEMIES[t].flying || (map.air || []).length));
     return pool[i % pool.length];
@@ -431,9 +435,10 @@
     const groups = [];
     // Endless realms: the crowd stops growing fast after night 20, and from night 35 enemies
     // toughen every night, so holding on takes more and more planning.
-    const E = TD.ENDLESS, late = Math.max(0, n - E.hardFrom), nb = Math.min(n, 20), m = n - 1, D = TD.diff();
-    const hpMul = D.hp * (map.endless ? map.hp * (1 + E.hpA * m + E.hpB * m * m) * Math.pow(E.hardRate, late) : map.hp * (1 + 0.1 * m + 0.004 * m * m));
-    let budget = D.count * (map.endless ? map.budget * (1 + E.bA * (nb - 1) + E.bB * (nb - 1) * (nb - 1)) * (1 + 0.03 * Math.max(0, n - 20)) : map.budget * (1 + 0.55 * m + 0.06 * m * m));
+    const E = TD.ENDLESS, late = Math.max(0, n - E.hardFrom), nb = Math.min(n, 20), D = TD.diff();
+    const past = map.endless ? 0 : Math.max(0, n - map.nights), m = n - past - 1; // past: nights of bonus play
+    const hpMul = D.hp * (map.endless ? map.hp * (1 + E.hpA * m + E.hpB * m * m) * Math.pow(E.hardRate, late) : map.hp * (1 + 0.1 * m + 0.004 * m * m) * Math.pow(TD.BONUS.hpRate, past));
+    let budget = D.count * (map.endless ? map.budget * (1 + E.bA * (nb - 1) + E.bB * (nb - 1) * (nb - 1)) * (1 + 0.03 * Math.max(0, n - 20)) : map.budget * (1 + 0.55 * m + 0.06 * m * m) * (1 + TD.BONUS.crowd * past));
     const open = TD.activeRoads(map, n);
     const fresh = n > 1 ? open.filter(i => TD.roadOpens(map, i) === n) : []; // roads opening tonight
     if (fresh.length) budget *= 0.85;
@@ -441,19 +446,21 @@
     const lane = () => open[Math.floor(rnd() * open.length)];
     const laneFor = type => (TD.ENEMIES[type].flying && airN ? P + Math.floor(rnd() * airN) : lane());
     let boss = null;
-    if (map.endless ? n % 10 === 0 : n === map.nights) boss = map.boss;
-    else boss = TD.miniFor(map, n);
+    const run = map.endless ? n : past; // nights into the never-ending part
+    if (run ? run % 10 === 0 : n === map.nights) boss = map.boss;
+    else boss = TD.miniFor(map, run || n, !!run);
     let raid = 0;
     if (boss) {
       const bg = { type: boss, count: 1, gap: 1, delay: 7, path: TD.ENEMIES[boss].mini ? laneFor(boss) : TD.ENEMIES[boss].flying && airN ? P : 0 };
       groups.push(bg);
       budget *= TD.ENEMIES[boss].mini ? 0.65 : 0.7;
-      if (map.endless && boss === map.boss) {
+      if (run && run % 10 === 0) {
         // A raid: the boss returns a little stronger each time, with a bigger escort on his road.
-        raid = n / 10;
-        bg.hpMul = D.hp * map.hp * TD.ENDLESS.raidHp * Math.pow(TD.ENDLESS.raidGrow, raid - 1);
+        raid = run / 10;
+        if (map.endless) bg.hpMul = D.hp * map.hp * TD.ENDLESS.raidHp * Math.pow(TD.ENDLESS.raidGrow, raid - 1);
         bg.delay = 12;
-        const esc = (type, count, delay) => { if (count > 0) groups.push({ type, count, gap: TD.ENEMIES[type].gap, delay, path: bg.path, escort: true }); };
+        const road = TD.ENEMIES[boss].flying ? lane() : bg.path; // the escort walks, even when the boss flies
+        const esc = (type, count, delay) => { if (count > 0) groups.push({ type, count, gap: TD.ENEMIES[type].gap, delay, path: road, escort: true }); };
         esc('goblin', Math.round((6 + 6 * raid) * D.count), 1); esc('orc', Math.round((2 + 3 * raid) * D.count), 9); esc('shaman', raid - 1, 11); esc('ogre', 2 * (raid - 1), 14);
       }
     }
