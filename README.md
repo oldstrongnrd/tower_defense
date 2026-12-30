@@ -116,6 +116,20 @@ keep always falls in the end, so the ending celebrates the stand: nights held,
 raids repelled and a title (Snow Scout up to Legend of Winterfest). The number
 of nights you survive is your high score, kept separately for each difficulty.
 
+### Holidays
+The realm menu has a second tab, **Holidays**, with four realms that are open from the start:
+Winterfest (Christmas, endless) and three 10-night realms with their own scenery, party hats
+and final boss.
+
+- **Midnight Square** (New Year's Eve): the road circles the keep like a clock hand. Father Time
+  speeds up his army and, once, turns back time: he returns down the road and heals.
+- **Egg Hollow** (Easter): three roads draw a painted egg. The Big Bad Bunny leaps forward and lays
+  eggs that hatch into Scouts.
+- **Spooky Hollow** (Halloween, the hardest): a graveyard full of cloaked Wraiths. The Pumpkin King
+  calls more of them out of the ground.
+
+To add another, give a map in `TD.MAPS` `holiday: true, bonus: true` and a theme in `js/render.js`.
+
 ### Bonus play
 Winning any other realm offers **Keep going: bonus play**. The keep is repaired, your towers stay,
 and the nights carry on until the keep falls. Each bonus night brings tougher enemies and a slightly

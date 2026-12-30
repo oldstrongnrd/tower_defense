@@ -263,6 +263,11 @@
     dragon: { name: 'Mountain Dragon', hp: 800, speed: 27, gold: 350, cost: 60, leak: 99, r: 30, flying: true, boss: true, tip: 'Boss. Flies over everything.' },
     lich: { name: 'Dungeon Lich', hp: 800, speed: 24, gold: 400, cost: 60, leak: 99, r: 24, ward: 0.4, teleport: true, boss: true, tip: 'Boss. Blinks forward and raises minions.' },
     krampus: { name: 'Krampus', hp: 1150, speed: 22, gold: 500, cost: 60, leak: 99, r: 28, melee: 16, freeze: true, boss: true, tip: 'Boss. Freezes nearby towers solid.' },
+    // Holiday bosses. rewind: once, below this share of health, he turns back time: he returns down the road and heals.
+    // hop: distance leapt along the road.
+    fathertime: { name: 'Father Time', hp: 850, speed: 22, gold: 350, cost: 60, leak: 99, r: 27, melee: 10, haste: true, rewind: 0.4, boss: true, intro: 'He hurries his army along, and can turn back time once', tip: 'Boss. Speeds up his army and turns back time once.' },
+    bunny: { name: 'Big Bad Bunny', hp: 850, speed: 17, gold: 350, cost: 60, leak: 99, r: 28, melee: 12, hop: 55, summon: ['scout', 1], boss: true, intro: 'It leaps down the road and lays eggs that hatch into Scouts', tip: 'Boss. Leaps forward and lays eggs that hatch into Scouts.' },
+    pumpkin: { name: 'Pumpkin King', hp: 950, speed: 21, gold: 400, cost: 60, leak: 99, r: 29, melee: 14, summon: ['wraith', 1], boss: true, intro: 'He calls cloaked ghosts out of the ground', tip: 'Boss. Calls cloaked Wraiths out of the ground.' },
     queen: { name: 'Spider Queen', hp: 1700, speed: 22, gold: 500, cost: 60, leak: 99, r: 30, brood: true, melee: 16, split: ['spiderling', 26], boss: true, tip: 'Final boss. Bursts into a swarm.' },
   };
 
@@ -334,7 +339,7 @@
       air: [[[1340, 40], [1050, 200], [900, 450], [700, 390]], [[-60, 700], [220, 540], [380, 280], [590, 360]], [[1340, 700], [1000, 620], [760, 520], [680, 410]]],
     },
     {
-      id: 5, name: 'Winterfest', desc: 'Endless. A new road every 5 nights. How long can you hold?', theme: 'xmas', bonus: true, endless: true,
+      id: 5, name: 'Winterfest', desc: 'Endless. A new road every 5 nights. How long can you hold?', theme: 'xmas', bonus: true, holiday: true, endless: true,
       nights: Infinity, gold: 320, income: 80, pace: 0.85, lives: 20, budget: 6, hp: 1.35, boss: 'krampus', minis: [], miniPool: ['king', 'golem', 'demon', 'griffin', 'troll', 'phantom'],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 6], ['wraith', 8], ['shaman', 10], ['ogre', 12], ['spiderling', 14]],
       castle: { x: 1050, y: 360 },
@@ -346,6 +351,45 @@
         [[200, 760], [210, 640], [300, 420], [470, 560], [750, 545], [840, 390], [965, 365]],
       ],
       air: [[[-60, 660], [400, 640], [760, 480], [990, 385]]],
+    },
+    // Holiday realms (holiday: true) have their own section of the menu and are open from the start.
+    // cheer: headline when the realm is won.
+    {
+      // The road circles the keep like the hand of a clock.
+      id: 7, name: 'Midnight Square', desc: "New Year's Eve. The road circles the keep like a clock hand, and Father Time is coming.", theme: 'newyear', bonus: true, holiday: true, cheer: 'Happy New Year!',
+      nights: 10, gold: 320, income: 75, pace: 0.9, lives: 20, budget: 7.5, hp: 1.3, boss: 'fathertime', minis: [6], miniPool: ['king'],
+      unlock: [['goblin', 1], ['scout', 2], ['orc', 4], ['wyvern', 6], ['shaman', 7], ['ogre', 8]],
+      castle: { x: 640, y: 350 },
+      paths: [
+        [[-40, 350], [170, 350], [300, 310], [410, 195], [640, 140], [870, 195], [975, 350], [870, 505], [640, 560], [640, 425]],
+        [[1320, 560], [1130, 550], [1050, 440], [975, 350], [870, 505], [640, 560], [640, 425]],
+      ],
+      air: [[[1340, 90], [1080, 200], [820, 300], [700, 340]]],
+    },
+    {
+      // Three roads that draw a painted egg: over the top, zigzag through the middle, round the bottom.
+      id: 8, name: 'Egg Hollow', desc: 'Easter. Three roads draw a painted egg, and a very big bunny hops down one of them.', theme: 'easter', bonus: true, holiday: true, cheer: 'The eggs are safe!',
+      nights: 10, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 6.5, hp: 1.3, boss: 'bunny', minis: [5, 8], miniPool: ['troll', 'griffin'],
+      unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 5], ['ogre', 7], ['wraith', 8]],
+      castle: { x: 1020, y: 355 },
+      paths: [
+        [[-40, 350], [130, 350], [250, 420], [370, 290], [490, 420], [610, 290], [720, 400], [810, 355], [940, 360]],
+        [[170, -40], [175, 80], [250, 175], [430, 135], [620, 150], [760, 225], [810, 355], [940, 360]],
+        [[170, 760], [175, 640], [270, 560], [450, 575], [630, 560], [760, 480], [810, 355], [940, 360]],
+      ],
+      air: [[[1340, 660], [1060, 600], [860, 480], [960, 370]]],
+    },
+    {
+      id: 9, name: 'Spooky Hollow', desc: 'Halloween. Ghosts drift through the graveyard. Bring ninjas for the Pumpkin King.', theme: 'halloween', bonus: true, holiday: true, cheer: 'Trick or treat!',
+      nights: 10, gold: 360, income: 80, pace: 0.85, lives: 20, budget: 8.5, hp: 1.9, boss: 'pumpkin', minis: [4, 8], miniPool: ['demon', 'phantom'],
+      unlock: [['goblin', 1], ['scout', 2], ['wraith', 3], ['orc', 4], ['spiderling', 5], ['wyvern', 6], ['shaman', 7], ['ogre', 9]],
+      castle: { x: 260, y: 370 },
+      paths: [
+        [[1320, 180], [1130, 170], [1040, 300], [1130, 440], [980, 560], [820, 480], [860, 300], [720, 200], [560, 260], [580, 400], [450, 450], [340, 385]],
+        [[720, 760], [715, 650], [580, 580], [420, 590], [300, 540], [262, 445]],
+        [[640, -40], [620, 80], [480, 120], [400, 220], [385, 320], [340, 385]],
+      ],
+      air: [[[1340, 620], [1000, 420], [600, 330], [320, 360]]],
     },
   ];
 
