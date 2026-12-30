@@ -19,9 +19,20 @@ browser, and the menu offers **Continue**. Leaving during a night returns you to
 
 ### Your hero
 Move with `WASD` / arrow keys, or click the ground. The hero fights anything
-nearby, reveals cloaked enemies, and buffs towers inside the aura. `Q` triggers
-**Rally** (buffed towers fire 50% faster for 6 seconds). Click the keep to
-upgrade its garrison or your hero.
+nearby, reveals cloaked enemies, and buffs towers inside the aura. `Q` uses
+their special move. Click the keep to upgrade its garrison or your hero.
+
+You pick a hero before each realm. All are available from the start, and the last pick is remembered:
+
+| Hero | Fights with | Special (`Q`) |
+| --- | --- | --- |
+| Knight | Sword, all-rounder | Rally: buffed towers fire 50% faster for 6 seconds |
+| Ranger | Bow with long reach, low health | Arrow Storm: arrows rain on everyone around her for 3 seconds |
+| Frost Mage | Ice blasts that hit groups and slow them | Blizzard: freezes everyone around him for 2.5 seconds |
+| Viking | Big axe, very tough, a bit slow | Berserk: attacks twice as fast and takes half damage for 6 seconds |
+| Dragon Rider | Burning breath, the fastest | Dragonfire: sets the ground under enemies ablaze for 5 seconds |
+
+The numbers are in `TD.HEROES` in `js/data.js`.
 
 ### Towers
 Every tower has **two upgrade paths of three tiers**; only one path can reach
@@ -141,7 +152,7 @@ browser. The numbers are in `TD.DIFFS` in `js/data.js`.
 | `Tab` | Cycle targeting |
 | `Del` | Sell |
 | `Space` | Start the night |
-| `Q` | Rally |
+| `Q` | Hero's special move |
 | `F` / `P` / `M` | Speed / pause / mute |
 
 ## Project layout

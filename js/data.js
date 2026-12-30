@@ -215,12 +215,32 @@
       { name: 'Champion', ups: [
         { name: "Squire's Training", cost: 120, desc: 'Hero deals +60% damage and gains 60 health', fn: s => { s.heroDmg += 0.6; s.heroHp += 60; } },
         { name: 'Banner of Valor', cost: 230, desc: 'Hero aura is wider and buffs towers by 25%', fn: s => { s.aura = 190; s.auraBuff = 0.25; } },
-        { name: 'Living Legend', cost: 560, desc: 'Hero damage doubled, hits 5 enemies, Rally recharges twice as fast', fn: s => { s.heroDmg += 1.4; s.sweep = 5; s.rallyCd = 15; s.heroHp += 80; } },
+        { name: 'Living Legend', cost: 560, desc: 'Hero damage doubled, attacks hit more enemies, special move recharges twice as fast', fn: s => { s.heroDmg += 1.4; s.sweep = 5; s.rallyCd = 15; s.heroHp += 80; } },
       ] },
     ],
   };
 
-  TD.HERO = { hp: 160, dmg: 12, range: 64, rate: 0.5, speed: 195 };
+  // Heroes. The player picks one before each realm. Every hero has the same aura, reveals cloaked enemies and
+  // gains from the Champion upgrades and the Blacksmith; what differs is how they fight and their special (Q).
+  // attack: melee | arrow | frost | fire. hits: enemies struck per attack, before and after Living Legend
+  // (for frost, the blast radius). special.cd: seconds to recharge, halved by Living Legend.
+  TD.HEROES = {
+    knight: { name: 'Knight', attack: 'melee', hp: 160, dmg: 12, range: 64, rate: 0.5, speed: 195, hits: [2, 5],
+      desc: 'A brave all-rounder who makes your towers better.',
+      special: { name: 'Rally', cd: 30, dur: 6, desc: 'Towers near him fire 50% faster for 6 seconds.' } },
+    ranger: { name: 'Ranger', attack: 'arrow', hp: 100, dmg: 14, range: 175, rate: 0.55, speed: 210, hits: [1, 3],
+      desc: 'Shoots from far away, but is easily hurt.',
+      special: { name: 'Arrow Storm', cd: 26, dur: 3, r: 200, desc: 'Arrows rain on every enemy around her for 3 seconds.' } },
+    frost: { name: 'Frost Mage', attack: 'frost', hp: 110, dmg: 13, range: 145, rate: 0.9, speed: 190, hits: [38, 62], slow: 0.35, slowT: 1.6,
+      desc: 'Ice blasts hit groups and slow them down.',
+      special: { name: 'Blizzard', cd: 30, r: 190, stun: 2.5, desc: 'Freezes every enemy around him for 2.5 seconds.' } },
+    viking: { name: 'Viking', attack: 'melee', hp: 260, dmg: 18, range: 72, rate: 0.85, speed: 165, hits: [3, 6],
+      desc: 'Very tough, with a huge axe. A bit slow.',
+      special: { name: 'Berserk', cd: 28, dur: 6, desc: 'Attacks twice as fast, runs faster and takes half damage for 6 seconds.' } },
+    dragon: { name: 'Dragon Rider', attack: 'fire', hp: 130, dmg: 8, range: 105, rate: 0.6, speed: 230, hits: [3, 6], burn: 4, burnT: 2,
+      desc: 'The fastest hero. Breathes fire that keeps burning.',
+      special: { name: 'Dragonfire', cd: 26, dur: 5, dps: 16, desc: 'Sets the ground under nearby enemies ablaze for 5 seconds.' } },
+  };
 
   // --------------------------------------------------------------- enemies
   TD.ENEMIES = {
