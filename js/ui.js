@@ -107,7 +107,7 @@
     if (set('gold', Math.floor(G.gold))) { /* affordability refreshed below */ }
     if (set('lives', Math.max(0, G.lives))) { const s = $('lives').parentNode; s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
     const night = G.phase === 'night';
-    set('night', (night ? 'Night ' : 'Day ') + (G.night + 1) + (G.map.endless ? '' : ' / ' + G.map.nights));
+    set('night', (night ? 'Night ' : 'Day ') + (G.night + 1) + (G.map.endless || G.bonus ? '' : ' / ' + G.map.nights));
     $('phase').classList.toggle('night', night);
     $('phaseIc').className = 'ic ' + (night ? 'moon' : 'sun');
     TD.BUILD_ORDER.forEach(type => {
@@ -163,7 +163,7 @@
       return;
     }
     let hit = null, best = 30;
-    for (const t of G.towers) { const d = Math.hypot(t.x - p.x, t.y - 12 - p.y); if (d < best) { best = d; hit = t; } }
+    for (const t of G.towers) { const d = Math.min(Math.hypot(t.x - p.x, t.y - 12 - p.y), ...(t.ships || []).map(u => Math.hypot(u.x - p.x, u.y - TD.SKY_ALT - 20 - p.y))); if (d < best) { best = d; hit = t; } }
     if (!hit && Math.abs(p.x - G.castle.x) < 66 && p.y > G.castle.y - 100 && p.y < G.castle.y + 36) hit = G.castle;
     if (hit) { select(hit === G.selected ? null : hit); TD.sfx('click'); return; }
     if (G.selected) { select(null); return; }
@@ -188,7 +188,7 @@
     else if (k === 'f') cycleSpeed();
     else if (k === 'p') togglePause();
     else if (k === 'm') toggleMute();
-    else if (k >= '1' && k <= String(TD.BUILD_ORDER.length)) choose(TD.BUILD_ORDER[+k - 1]);
+    else if (/^[0-9]$/.test(k) && TD.BUILD_ORDER.some(b => TD.TOWERS[b].key === k)) choose(TD.BUILD_ORDER.find(b => TD.TOWERS[b].key === k));
     else if (G.selected && k === 'z') TD.upgrade(G.selected, 0);
     else if (G.selected && k === 'x') TD.upgrade(G.selected, 1);
     else if (G.selected && !G.selected.castle && (k === 'backspace' || k === 'delete')) TD.sell(G.selected);
@@ -237,6 +237,8 @@
     }, 208, 117);
   }
 
+  const nights = n => n + (n === 1 ? ' night' : ' nights');
+
   function showMenu() {
     G.phase = 'menu'; G.selected = null; G.placing = null; G.paused = false;
     const s = el('div', 'sheet');
@@ -258,9 +260,10 @@
       b.appendChild(el('b', '', m.name));
       b.appendChild(el('small', '', locked ? 'Clear ' + TD.MAPS[i - 1].name + ' to unlock.' : m.desc));
       const best = (TD.save.best || {})[TD.bestKey(m)] || 0;
-      b.appendChild(el('div', 'row', '<span>' + (m.endless ? 'Endless' : m.nights + ' nights') + ' · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + (m.endless ? '<span class="best">' + (best ? 'Best: ' + best + (best === 1 ? ' night' : ' nights') : 'No record') + '</span>' : stars(TD.save.stars[m.id] || 0))));
+      b.appendChild(el('div', 'row', '<span>' + (m.endless ? 'Endless' : m.nights + ' nights') + ' · ' + m.paths.length + (m.paths.length > 1 ? ' roads' : ' road') + '</span>' + (m.endless ? '<span class="best">' + (best ? 'Best: ' + nights(best) : 'No record') + '</span>' : stars(TD.save.stars[m.id] || 0))));
+      if (best && !m.endless) b.appendChild(el('div', 'row', '<span class="best">Best: ' + nights(best) + '</span>'));
       const run = TD.runs[m.id];
-      if (run && !locked) b.appendChild(el('div', 'saved', 'In progress · Day ' + (run.night + 1)));
+      if (run && !locked) b.appendChild(el('div', 'saved', (run.bonus ? 'Bonus play' : 'In progress') + ' · Day ' + (run.night + 1)));
       if (!locked) b.onclick = () => { TD.sfx('click'); if (TD.runs[m.id]) showSaved(i); else showPerks(i); };
       maps.appendChild(b);
     });
@@ -283,7 +286,7 @@
   function showSaved(idx) {
     const map = TD.MAPS[idx], run = TD.runs[map.id], s = el('div', 'sheet');
     s.appendChild(el('h2', '', map.name));
-    s.appendChild(el('p', '', 'You have a game in progress: Day ' + (run.night + 1) + ' on ' + (TD.DIFFS[run.diff] || TD.DIFFS.normal).name + ', with ' + run.lives + ' health and ' + Math.floor(run.gold) + ' gold.'));
+    s.appendChild(el('p', '', (run.bonus ? 'You won this realm and can carry on with bonus play: Day ' : 'You have a game in progress: Day ') + (run.night + 1) + ' on ' + (TD.DIFFS[run.diff] || TD.DIFFS.normal).name + ', with ' + run.lives + ' health and ' + Math.floor(run.gold) + ' gold.'));
     const links = el('div', 'links');
     [['Continue', 'btn primary', () => resume(idx)], ['Start over', 'btn', () => showPerks(idx)], ['Back', 'btn', showMenu]].forEach(([label, cls, go]) => { const b = el('button', cls, label); b.onclick = go; links.appendChild(b); });
     s.appendChild(links);
@@ -322,7 +325,6 @@
 
   function showEnd() {
     const won = G.phase === 'won', s = el('div', 'sheet card-sheet');
-    const nights = n => n + (n === 1 ? ' night' : ' nights');
     if (G.map.endless) { // an endless realm always falls in the end, so the ending celebrates the stand
       const boss = TD.ENEMIES[G.map.boss].name, rank = TD.rankOf(G.night), nextRank = TD.RANKS.find(r => r[0] > G.night);
       s.appendChild(el('div', 'eyebrow', (G.newBest ? 'New best!' : 'The legend of ' + G.map.name) + ' · ' + G.diff.name));
@@ -335,15 +337,24 @@
       s.appendChild(el('p', 'tale', tale));
       s.appendChild(el('div', 'tally', '<span><b>' + G.raidsWon + '</b>' + (G.raidsWon === 1 ? 'raid' : 'raids') + ' repelled</span><span><b>' + G.kills + '</b>enemies defeated</span><span><b>' + Math.max(G.night, G.prevBest || 0) + '</b>best nights</span>'));
       if (nextRank) s.appendChild(el('p', 'hint', 'Hold for ' + nights(nextRank[0]) + ' to earn the title ' + nextRank[1] + '.'));
+    } else if (G.bonus && !won) { // bonus play: the realm was already won, so this celebrates how far they got
+      const extra = G.night - G.map.nights;
+      s.appendChild(el('div', 'eyebrow', (G.newBest ? 'New best!' : 'Bonus play') + ' · ' + G.diff.name));
+      s.appendChild(el('h2', 'win', G.map.name));
+      s.appendChild(el('div', 'score', '<b>' + G.night + '</b><span>nights held</span>'));
+      s.appendChild(el('p', 'tale', extra ? 'The realm was won after ' + nights(G.map.nights) + ', and you held on for ' + extra + ' more.' : 'The realm was won, but the first bonus night was too much for the keep. Your stars are safe.'));
+      s.appendChild(el('div', 'tally', '<span><b>' + G.raidsWon + '</b>' + (G.raidsWon === 1 ? 'raid' : 'raids') + ' repelled</span><span><b>' + G.kills + '</b>enemies defeated</span><span><b>' + Math.max(G.night, G.prevBest || 0) + '</b>best nights</span>'));
     } else {
       s.appendChild(el('h2', won ? 'win' : 'lose', won ? 'The realm is safe' : 'The keep has fallen'));
       if (won) s.appendChild(el('div', 'bigstars', stars(G.stars)));
     }
-    if (!G.map.endless) s.appendChild(el('p', '', (won ? G.map.name + ' held for ' + G.map.nights + ' nights' : 'You held ' + G.map.name + ' for ' + G.night + ' of ' + G.map.nights + ' nights') + ' · ' + G.kills + ' enemies defeated'));
+    if (!G.map.endless && (won || !G.bonus)) s.appendChild(el('p', '', (won ? G.map.name + ' held for ' + G.map.nights + ' nights' : 'You held ' + G.map.name + ' for ' + G.night + ' of ' + G.map.nights + ' nights') + ' · ' + G.kills + ' enemies defeated'));
+    if (won) s.appendChild(el('p', 'hint', 'Bonus play keeps your towers and never ends: how many nights can you hold? The keep is repaired first.' + (G.prevBest ? ' Your best is ' + nights(G.prevBest) + '.' : '')));
     const links = el('div', 'links');
     const next = TD.MAPS[G.mapIdx + 1];
+    if (won) { const b = el('button', 'btn', 'Keep going: bonus play'); b.onclick = () => { hideOverlay(); TD.startBonus(); TD.sfx('upgrade'); }; links.appendChild(b); }
     if (won && next) { const b = el('button', 'btn primary', 'Next realm: ' + next.name); b.onclick = () => showPerks(G.mapIdx + 1); links.appendChild(b); }
-    const r = el('button', 'btn' + (won && next ? '' : ' primary'), won ? 'Play again' : G.map.endless ? 'Defend again' : 'Try again'); r.onclick = () => showPerks(G.mapIdx); links.appendChild(r);
+    const r = el('button', 'btn' + (won && next ? '' : ' primary'), won ? 'Play again' : G.map.endless || G.bonus ? 'Defend again' : 'Try again'); r.onclick = () => showPerks(G.mapIdx); links.appendChild(r);
     const m = el('button', 'btn', 'Realm select'); m.onclick = showMenu; links.appendChild(m);
     s.appendChild(links);
     show(s, false);
@@ -357,15 +368,16 @@
     const left = el('div');
     left.innerHTML =
       '<h4>The loop</h4><ul><li><b>Day:</b> spend gold on towers and upgrades. Banners at each road show what is coming.</li>' +
-      '<li><b>Night:</b> enemies march on your keep. Survive every night to win the realm.</li>' +
+      '<li><b>Night:</b> enemies march on your keep. Survive every night to win the realm, then keep going in bonus play to see how many nights you can hold.</li>' +
       '<li><b>Watch every side:</b> tonight\'s roads are marked in red by day. Most realms open one more road halfway through. Flyers ignore roads and follow the purple flight lines.</li>' +
       '<li><b>Dawn:</b> collect a bounty and farm income. Your game is saved.</li></ul>' +
       '<h4>Your hero</h4><ul><li>Pick one of ' + Object.keys(TD.HEROES).length + ' heroes before each realm. Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the ground.</li>' +
       '<li>The hero fights anything nearby, reveals cloaked enemies and buffs towers inside the aura.</li>' +
       '<li><kbd>Q</kbd> uses their special move, such as Rally or Blizzard.</li></ul>' +
-      '<h4>Towers</h4><ul><li><kbd>1</kbd>–<kbd>' + TD.BUILD_ORDER.length + '</kbd> pick a building, click to place (<kbd>Shift</kbd>: several).</li>' +
+      '<h4>Towers</h4><ul><li><kbd>1</kbd>–<kbd>9</kbd> and <kbd>0</kbd> pick a building, click to place (<kbd>Shift</kbd>: several).</li>' +
       '<li>The Builder raises small turrets on nearby open ground.</li>' +
       '<li>The Blacksmith makes towers and your hero stronger while they are inside his circle.</li>' +
+      '<li>The Sky Ship flies after enemies in its circle and can be placed over a road.</li>' +
       '<li>Click a tower to upgrade. Each has two paths — only one can reach tier 3.</li>' +
       '<li><kbd>Z</kbd>/<kbd>X</kbd> upgrade, <kbd>Tab</kbd> targeting, <kbd>Del</kbd> sell. Click the keep to upgrade it and your hero.</li>' +
       '<li><kbd>Space</kbd> start night · <kbd>F</kbd> speed · <kbd>P</kbd> pause</li></ul>';
@@ -373,7 +385,7 @@
     const right = el('div');
     right.appendChild(el('h4', '', 'Know your enemy'));
     const foes = el('div', 'foes');
-    ['goblin', 'scout', 'orc', 'wyvern', 'shaman', 'wraith', 'ogre', 'demon', 'robot', 'dragon', 'lich', 'queen', 'krampus'].forEach(t => {
+    ['goblin', 'scout', 'orc', 'wyvern', 'shaman', 'wraith', 'ogre', 'demon', 'king', 'golem', 'griffin', 'phantom', 'troll', 'robot', 'dragon', 'lich', 'queen', 'krampus'].forEach(t => {
       const def = TD.ENEMIES[t], f = el('div', 'foe');
       f.appendChild(icon(x => { x.translate(17, 17); const k = Math.min(1, 11 / def.r); x.scale(k, k); TD.drawEnemy(x, t, def.r, 0); }, 34));
       f.appendChild(el('div', '', '<b>' + def.name + '</b> <span>— ' + def.tip + '</span>'));

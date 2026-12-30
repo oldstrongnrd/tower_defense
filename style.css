@@ -50,8 +50,8 @@ kbd { font: 600 11px system-ui, sans-serif; background: rgba(255, 255, 255, 0.14
 
 /* ---------- build bar ---------- */
 #build { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px; gap: 12px; align-items: flex-end; justify-content: space-between; pointer-events: none; }
-#cards { display: flex; gap: 8px; pointer-events: auto; }
-.card { position: relative; width: 104px; height: 84px; border-radius: 12px; background: var(--panel); padding: 0; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); border: 2px solid transparent; transition: transform 0.08s; }
+#cards { display: flex; gap: 6px; pointer-events: auto; }
+.card { position: relative; width: 100px; height: 84px; border-radius: 12px; background: var(--panel); padding: 0; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); border: 2px solid transparent; transition: transform 0.08s; }
 .card:hover { transform: translateY(-3px); }
 .card.sel { border-color: var(--gold); transform: translateY(-5px); }
 .card.poor { opacity: 0.55; }

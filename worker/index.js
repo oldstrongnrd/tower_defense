@@ -72,7 +72,7 @@ function cleanSave(input) {
     const v = Math.floor(Number(stars[k]));
     if (/^\d{1,3}$/.test(k) && v >= 1 && v <= 3) out.stars[k] = v;
   }
-  // best: highest night reached in endless realms
+  // best: highest night reached in endless realms and bonus play
   const best = input.best && typeof input.best === 'object' ? input.best : {};
   for (const k of Object.keys(best).slice(0, 50)) {
     const v = Math.floor(Number(best[k]));

@@ -3,6 +3,7 @@
   const TD = window.TD, W = TD.W, H = TD.H;
   const G = (TD.G = { phase: 'menu' });
   const STEP = 4;
+  TD.SKY_ALT = 34; // how high a Sky Ship's keel hangs above the ground
   TD.keys = {};
 
   // ------------------------------------------------------------ save data
@@ -27,7 +28,7 @@
     const spot = u => ({ x: u.x, y: u.y });
     TD.runs[G.map.id] = {
       at: Date.now(), diff: G.diffKey, perk: G.perk, night: G.night, gold: G.gold, lives: G.lives, maxLives: G.maxLives,
-      kills: G.kills, raidsWon: G.raidsWon, prevBest: G.prevBest,
+      kills: G.kills, raidsWon: G.raidsWon, prevBest: G.prevBest, bonus: G.bonus,
       castle: { tiers: G.castle.tiers, dealt: G.castle.dealt, kills: G.castle.kills, spent: G.castle.spent },
       hero: { kind: G.hero.kind, x: G.hero.x, y: G.hero.y, dealt: G.hero.dealt, kills: G.hero.kills },
       towers: G.towers.map(t => ({ type: t.type, x: t.x, y: t.y, tiers: t.tiers, mode: t.mode, dealt: t.dealt, kills: t.kills, spent: t.spent, turrets: t.turrets && t.turrets.map(spot) })),
@@ -42,7 +43,7 @@
     try {
       if (TD.DIFFS[r.diff]) TD.save.diff = r.diff; // waves and records follow the difficulty it was started on
       TD.startMap(idx, r.perk, r.hero.kind || 'knight'); // games saved before there was a choice had the Knight
-      Object.assign(G, { night: r.night, gold: r.gold, lives: r.lives, maxLives: r.maxLives, kills: r.kills, raidsWon: r.raidsWon, prevBest: r.prevBest || 0 });
+      Object.assign(G, { night: r.night, gold: r.gold, lives: r.lives, maxLives: r.maxLives, kills: r.kills, raidsWon: r.raidsWon, prevBest: r.prevBest || 0, bonus: !!r.bonus });
       Object.assign(G.castle, r.castle, { tiers: r.castle.tiers.slice() });
       calcStats(G.castle);
       r.towers.forEach(o => {
@@ -170,7 +171,7 @@
       phase: 'day', night: 0, gold: map.gold + (perk === 'treasury' ? 120 : 0),
       towers: [], enemies: [], projs: [], fx: [], floaters: [], zones: [], queue: [],
       time: 0, nightT: 0, dark: 0, selected: null, placing: null, paused: false,
-      kills: 0, raidsWon: 0, shake: 0, banner: null, uiDirty: true, autoT: 0, stars: 0, incomeLast: 0,
+      kills: 0, raidsWon: 0, bonus: false, shake: 0, banner: null, uiDirty: true, autoT: 0, stars: 0, incomeLast: 0,
     });
     G.speed = G.speed || 1;
     G.roads = G.paths.filter(p => !p.air);
@@ -178,7 +179,7 @@
     calcStats(G.castle);
     G.diff = TD.diff(); G.diffKey = TD.DIFFS[TD.save.diff] ? TD.save.diff : 'normal';
     G.holdAuto = true; // auto-start waits until the player has started one night themselves
-    G.prevBest = map.endless ? (TD.save.best || {})[TD.bestKey(map)] || 0 : 0;
+    G.prevBest = (TD.save.best || {})[TD.bestKey(map)] || 0;
     G.maxLives = Math.round(map.lives * G.diff.lives) + (perk === 'walls' ? 8 : 0);
     G.lives = G.maxLives;
     const hx = Math.max(60, map.castle.x - 95), hy = map.castle.y + 10;
@@ -201,9 +202,9 @@
     G.phase = 'night'; G.nightT = 0; G.queue = []; G.hpMul = wave.hpMul; G.placing = G.placing; G.uiDirty = true;
     wave.groups.forEach(g => { for (let i = 0; i < g.count; i++) G.queue.push({ t: g.delay + i * g.gap, type: g.type, path: g.path, hpMul: g.hpMul }); });
     G.queue.sort((a, b) => a.t - b.t);
-    if (wave.raid) { setBanner(TD.ENEMIES[wave.boss].name + ' raids the keep', (wave.raid > 1 ? 'Raid ' + wave.raid + '  ·  stronger than before, with ' : 'He brings ') + wave.escort + ' minions', true); TD.sfx('boss'); }
-    else if (wave.boss && wave.boss !== 'demon') { setBanner(TD.ENEMIES[wave.boss].name, 'Boss approaching!', true); TD.sfx('boss'); }
-    else { setBanner('Night ' + (G.night + 1), wave.boss ? 'A Demon Lord leads the raid' : 'They are coming', !!wave.boss); TD.sfx('horn'); }
+    if (wave.raid) { setBanner(TD.ENEMIES[wave.boss].name + ' raids the keep', (wave.raid > 1 ? 'Raid ' + wave.raid + '  ·  stronger than before, with ' : 'Bringing ') + wave.escort + ' minions', true); TD.sfx('boss'); }
+    else if (wave.boss && !TD.ENEMIES[wave.boss].mini) { setBanner(TD.ENEMIES[wave.boss].name, 'Boss approaching!', true); TD.sfx('boss'); }
+    else { const mini = TD.ENEMIES[wave.boss]; setBanner(mini ? mini.name + ' leads the raid' : 'Night ' + (G.night + 1), mini ? mini.hint : 'They are coming', !!mini); TD.sfx('horn'); }
   };
 
   function endNight() {
@@ -212,8 +213,14 @@
     const h = G.hero;
     if (h.down > 0) { h.down = 0; h.x = h.homeX; h.y = h.homeY; }
     h.hp = heroMaxHp();
-    if (G.night >= G.map.nights) return win();
+    if (G.night >= G.map.nights && !G.bonus) return win();
     recordBest();
+    dawn();
+    TD.sfx('dawn');
+  }
+
+  // Pays the night's income, prepares the next wave and saves the game.
+  function dawn() {
     G.phase = 'day';
     let income = Math.round((G.map.income + 10 * G.night) * G.diff.income), interest = 0;
     G.towers.forEach(t => {
@@ -227,30 +234,40 @@
     G.next = TD.genWave(G.map, G.night + 1);
     G.autoT = 2.5; G.uiDirty = true;
     if (G.next.fresh.length) { G.gold += 100; setBanner('A new road has opened', 'Enemies will also come from the ' + TD.sideOf(G.paths[G.next.fresh[0]]) + ' tonight  ·  +' + (income + 100) + ' gold with war chest', true); }
+    else if (G.next.boss && TD.ENEMIES[G.next.boss].mini) setBanner(TD.ENEMIES[G.next.boss].name + ' comes tonight', TD.ENEMIES[G.next.boss].hint + '  ·  +' + income + ' gold', true);
     else setBanner('Dawn', 'Night ' + G.night + ' survived  ·  +' + income + ' gold  ·  ' + TD.threatText(G.next), false);
     TD.saveRun();
-    TD.sfx('dawn');
   }
 
-  // High score in an endless realm: nights survived. Written every dawn, so leaving early still counts.
+  // High score in an endless realm or in bonus play: nights survived. Written every dawn, so leaving early still counts.
   // Only this browser is written here; cloud.js sends it when the game ends or the player leaves.
   function recordBest() {
-    if (!G.map.endless) return;
+    if (!G.map.endless && !G.bonus) return;
     const best = (TD.save.best = TD.save.best || {}), key = TD.bestKey(G.map);
     if (G.night > (best[key] || 0)) { best[key] = G.night; TD.persistLocal(); }
   }
 
   function win() {
-    G.phase = 'won'; clearRun();
     G.stars = G.lives >= G.maxLives ? 3 : G.lives >= G.maxLives / 2 ? 2 : 1;
     G.firstClear = !TD.save.stars[G.map.id];
     TD.save.stars[G.map.id] = Math.max(TD.save.stars[G.map.id] || 0, G.stars);
+    // Set up and save the next day right away, so bonus play can start now or later from the menu.
+    G.bonus = true; G.lives = G.maxLives; // the keep is repaired, so everyone starts bonus play on equal terms
+    recordBest(); dawn();
+    G.phase = 'won';
     TD.persist(); TD.sfx('win');
     if (TD.onEnd) TD.onEnd();
   }
+
+  // Carry on past a realm's last night until the keep falls.
+  TD.startBonus = function () {
+    if (G.phase !== 'won') return;
+    G.phase = 'day'; G.holdAuto = true; G.uiDirty = true;
+    setBanner('Bonus play', 'Day ' + (G.night + 1) + '  ·  the nights never end now. How long can you hold?');
+  };
   function lose() {
-    G.phase = 'lost'; G.lives = 0; clearRun(); TD.sfx(G.map.endless ? 'finale' : 'lose');
-    if (G.map.endless) { G.newBest = G.night > G.prevBest; recordBest(); TD.persist(); }
+    G.phase = 'lost'; G.lives = 0; clearRun(); TD.sfx(G.map.endless || G.bonus ? 'finale' : 'lose');
+    if (G.map.endless || G.bonus) { G.newBest = G.night > G.prevBest; recordBest(); TD.persist(); }
     if (TD.onEnd) TD.onEnd();
   }
 
@@ -261,10 +278,12 @@
     return def.cost;
   };
 
-  TD.canPlace = function (x, y) {
+  // type is optional; only the Sky Ship, which hangs in the air, may go over a road.
+  TD.canPlace = function (x, y, type) {
     if (x < 28 || x > W - 28 || y < 76 || y > H - 112) return false;
     if (Math.hypot(x - G.castle.x, y - G.castle.y) < 84) return false;
     for (const t of G.towers) if (Math.hypot(x - t.x, y - t.y) < 46) return false;
+    if (type === 'sky') return y >= 110; // room for the balloon below the top bar
     for (const p of G.roads) for (let i = 0; i < p.pts.length; i += 2) {
       const q = p.pts[i];
       if (Math.abs(q.x - x) < 40 && Math.abs(q.y - y) < 40 && Math.hypot(q.x - x, q.y - y) < 39) return false;
@@ -275,13 +294,16 @@
   function newTower(type, x, y, spent) {
     const t = { type, def: TD.TOWERS[type], x, y, tiers: [0, 0], cd: 0.2, mode: 'first', angle: -Math.PI / 2, dealt: 0, kills: 0, spent, recoil: 0, born: G.time };
     if (type === 'builder') t.turrets = [];
+    if (type === 'sky') t.ships = [newShip(t)];
     return t;
   }
   const newTurret = (x, y) => ({ x, y, cd: 0.3, angle: -Math.PI / 2, born: G.time });
 
+  const newShip = t => ({ x: t.x, y: t.y, vx: 0, vy: 0, cd: 0.3, face: 1, tgt: null });
+
   TD.place = function (type, x, y) {
     const cost = TD.costOf(type);
-    if (G.gold < cost || !TD.canPlace(x, y)) { TD.sfx('deny'); return null; }
+    if (G.gold < cost || !TD.canPlace(x, y, type)) { TD.sfx('deny'); return null; }
     G.gold -= cost;
     const t = newTower(type, x, y, cost);
     calcStats(t);
@@ -390,7 +412,7 @@
       type, def, path: pathIdx, d: d || 0, off: off != null ? off : (Math.random() * 2 - 1) * (def.boss ? 0 : 11),
       hp, maxHp: hp, speed: def.speed * (G.map.pace || 1) * (0.94 + Math.random() * 0.12), r: def.r, armor: def.armor || 0, ward: def.ward || 0,
       flying: !!def.flying, cloak: !!def.cloak, alive: true, slowT: 0, slowF: 0, burnT: 0, burnDps: 0, poisonT: 0, poisonDps: 0,
-      stunT: 0, hasteT: 0, abT: 2 + Math.random() * 2, hitT: 0, x: 0, y: 0, dx: 1, dy: 0, rem: 0, born: G.time, revealed: false,
+      stunT: 0, hasteT: 0, shroudT: 0, diveT: 0, abT: 2 + Math.random() * 2, hitT: 0, x: 0, y: 0, dx: 1, dy: 0, rem: 0, born: G.time, revealed: false,
     };
     placeEnemy(e);
     G.enemies.push(e);
@@ -421,7 +443,7 @@
     e.alive = false;
     const gold = Math.max(1, Math.round(e.def.gold * (G.perk === 'bounty' ? 1.2 : 1)));
     G.gold += gold; G.kills++;
-    if (G.map.endless && e.type === G.map.boss) G.raidsWon++;
+    if (G.next.raid && e.type === G.map.boss) G.raidsWon++;
     if (src) src.kills++;
     if (e.def.gold >= 10) { floater(e.x, e.y - e.r - 6, '+' + gold, '#ffd95a'); }
     const col = TD.enemyColor ? TD.enemyColor(e.type) : '#fff';
@@ -440,12 +462,19 @@
     if (G.fury) sp *= G.fury; // a night that drags on: no slowing, and they speed up
     else if (e.slowT > 0) { e.slowT -= dt; sp *= 1 - e.slowF; }
     if (e.hasteT > 0) { e.hasteT -= dt; sp *= 1.25; }
+    if (e.diveT > 0) { e.diveT -= dt; sp *= 2.4; }
+    if (e.shroudT > 0) e.shroudT -= dt;
+    e.cloak = !!e.def.cloak || e.shroudT > 0;
     if (e.burnT > 0) { e.burnT -= dt; hurt(e, e.burnDps * dt, 'true', e.burnSrc); }
     if (e.poisonT > 0) { e.poisonT -= dt; hurt(e, e.poisonDps * dt, 'true', e.poisonSrc); }
     if (!e.alive) return;
     if (e.stunT > 0 && !G.fury) e.stunT -= dt; else e.d += sp * dt;
     const def = e.def;
-    if (def.heal || def.haste || def.teleport || def.brood || def.freeze) {
+    if (def.regen && e.hp < e.maxHp && !(e.burnT > 0 || e.poisonT > 0)) {
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * def.regen * dt);
+      if (Math.random() < dt * 5) spark(e.x, e.y - e.r, '#7dffb0', 40);
+    }
+    if (def.heal || def.haste || def.teleport || def.brood || def.freeze || def.summon || def.shroud || def.dive) {
       e.abT -= dt;
       if (e.abT <= 0) {
         if (def.heal) {
@@ -456,6 +485,17 @@
         } else if (def.haste) {
           e.abT = 0.5;
           for (const o of G.enemies) if (o !== e && o.alive && Math.hypot(o.x - e.x, o.y - e.y) < 130) o.hasteT = 0.7;
+        } else if (def.summon) {
+          e.abT = 5;
+          fx({ kind: 'ring', x: e.x, y: e.y, r: 45, life: 0.5, color: '#f2c14e' });
+          for (let i = 0; i < def.summon[1]; i++) spawn(def.summon[0], e.path, Math.max(0, e.d + 14 - i * 28), (i % 2 ? -1 : 1) * 12);
+        } else if (def.shroud) {
+          e.abT = 0.5;
+          for (const o of G.enemies) if (o !== e && o.alive && Math.hypot(o.x - e.x, o.y - e.y) < 110) o.shroudT = 0.8;
+        } else if (def.dive) {
+          e.abT = 5; e.diveT = 1;
+          fx({ kind: 'ring', x: e.x, y: e.y - 18, r: 45, life: 0.4, color: '#ffe28a' });
+          TD.sfx('zap');
         } else if (def.teleport) {
           e.abT = 8;
           fx({ kind: 'ring', x: e.x, y: e.y, r: 50, life: 0.4, color: '#c58cff' });
@@ -466,7 +506,7 @@
         } else if (def.freeze) {
           e.abT = 6.5;
           fx({ kind: 'ring', x: e.x, y: e.y, r: 170, life: 0.6, color: '#bfe6ff' });
-          for (const t of G.towers) if (!t.def.econ && Math.hypot(t.x - e.x, t.y - e.y) < 170) t.frozenT = 2.5;
+          for (const t of G.towers) if (!t.def.econ && !t.ships && Math.hypot(t.x - e.x, t.y - e.y) < 170) t.frozenT = 2.5;
           TD.sfx('zap');
         } else if (def.brood) {
           e.abT = 4;
@@ -648,7 +688,7 @@
     for (const e of G.enemies) {
       if (!e.alive || e.flying || Math.hypot(e.x - t.x, e.y - t.y) > s.range + e.r) continue;
       e.hopT = 0.3;
-      if (s.push && mul === 1 && !G.fury && !e.def.boss) e.d = Math.max(0, e.d - s.push);
+      if (s.push && mul === 1 && !G.fury && !e.def.boss && !e.def.steady) e.d = Math.max(0, e.d - s.push);
     }
     fx({ kind: 'quake', x: t.x, y: t.y + 6, r: s.range, life: mul === 1 ? 0.9 : 0.6, seed: Math.random() * 6.28, color: s.huge ? '#ffb347' : '#6b5138' });
     G.shake = Math.max(G.shake, (s.huge ? 0.26 : 0.16) * mul);
@@ -677,11 +717,48 @@
     t.wind = 0.001; t.cd = s.rate;
   }
 
+  // Sky Ship: each ship sails after a target inside the circle, keeps above it and drops bombs. With
+  // nobody to chase it drifts back to its mooring.
+  function updSky(t, dt) {
+    const s = t.stats, n = s.ships;
+    while (t.ships.length < n) t.ships.push(newShip(t));
+    updBuffs(t);
+    t.ships.forEach((u, i) => {
+      u.cd -= dt * tempo(t);
+      const ok = e => e && visible(s, e) && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + e.r;
+      if (!ok(u.tgt)) {
+        const list = pickTargets(t, s, Infinity);
+        u.tgt = list.find(e => !t.ships.some(o => o !== u && o.tgt === e)) || list[0] || null;
+      }
+      const e = u.tgt, fall = 0.4, a = i * 2.1 + 0.5;
+      let gx = t.x + (n > 1 ? Math.cos(a) * 34 : 0), gy = t.y + (n > 1 ? Math.sin(a) * 26 : 0), sp = 0;
+      if (e) {
+        // aim where the enemy will be when the bomb lands
+        sp = e.stunT > 0 && !G.fury ? 0 : e.speed * (G.fury || (e.slowT > 0 ? 1 - e.slowF : 1));
+        const p = posAt(G.paths[e.path], e.d + sp * fall); gx = Math.max(30, Math.min(W - 30, p.x)); gy = Math.max(100, Math.min(H - 60, p.y)); // stay on screen
+      }
+      const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy), v = Math.min(s.fly, d * 5), k = Math.min(1, dt * 7);
+      u.vx += ((d ? dx / d : 0) * v - u.vx) * k; u.vy += ((d ? dy / d : 0) * v - u.vy) * k;
+      u.x += u.vx * dt; u.y += u.vy * dt;
+      if (Math.abs(u.vx) > 12) u.face = u.vx > 0 ? 1 : -1;
+      if (!e || u.cd > 0 || d > 26 || Math.hypot(e.x - u.x, e.y - u.y) > 60) return;
+      u.cd = s.rate;
+      const dmg = power(t, s.dmg, s.bombs * n);
+      for (let b = 0; b < s.bombs; b++) {
+        const q = posAt(G.paths[e.path], Math.max(0, e.d + sp * fall + (b - (s.bombs - 1) / 2) * 38));
+        G.projs.push({ kind: 'bomb', x: u.x, y: u.y, sx: u.x, sy: u.y, tx: q.x, ty: q.y, t: 0, life: fall + b * 0.08, src: t, dmg, s });
+      }
+      u.tgt = null; // look again after every drop, so targeting orders are followed
+      TD.sfx('bomb');
+    });
+  }
+
   function updTower(t, dt) {
     const s = t.stats;
     if (t.recoil > 0) t.recoil -= dt * 5;
     if (t.type === 'builder') return updBuilder(t, dt);
     if (t.type === 'shaker') return updShaker(t, dt);
+    if (t.ships) return updSky(t, dt);
     if (t.type === 'smith') { if (t.frozenT > 0) t.frozenT -= dt; return; }
     if (t.def.econ || !s.dmg) return;
     if (t.frozenT > 0) { t.frozenT -= dt; return; }
@@ -723,11 +800,11 @@
 
   function applyStatus(e, s, src) {
     if (!e.alive) return;
-    const boss = e.def.boss;
-    if (s.slow && (e.slowT <= 0 || s.slow >= e.slowF)) { e.slowF = boss ? s.slow * 0.5 : s.slow; e.slowT = s.slowT; }
+    const boss = e.def.boss, steady = e.def.steady;
+    if (s.slow && !steady && (e.slowT <= 0 || s.slow >= e.slowF)) { e.slowF = boss ? s.slow * 0.5 : s.slow; e.slowT = s.slowT; }
     if (s.burn && s.burnT !== 0) { e.burnDps = Math.max(e.burnT > 0 ? e.burnDps : 0, s.burn); e.burnT = s.burnT || 3; e.burnSrc = src; }
     if (s.poison) { e.poisonDps = Math.max(e.poisonT > 0 ? e.poisonDps : 0, s.poison); e.poisonT = s.poisonT || 4; e.poisonSrc = src; }
-    if (s.stun) e.stunT = Math.max(e.stunT, boss ? s.stun * 0.25 : s.stun);
+    if (s.stun && !steady) e.stunT = Math.max(e.stunT, boss ? s.stun * 0.25 : s.stun);
   }
 
   function splash(x, y, r, dmg, p) {
@@ -774,15 +851,15 @@
           fx({ kind: 'line', x: from.x, y: from.y, x2: best.x, y2: best.y, life: 0.18, color: '#bfe6ff' });
           hurt(best, p.dmg * 0.7, 'magic', p.src);
           applyStatus(best, s, p.src);
-          if (s.push && !G.fury && best.alive && !best.def.boss) best.d = Math.max(0, best.d - s.push);
+          if (s.push && !G.fury && best.alive && !best.def.boss && !best.def.steady) best.d = Math.max(0, best.d - s.push);
           hit.push(best); from = best;
         }
-        if (s.push && !G.fury && e.alive && !e.def.boss) e.d = Math.max(0, e.d - s.push);
+        if (s.push && !G.fury && e.alive && !e.def.boss && !e.def.steady) e.d = Math.max(0, e.d - s.push);
       }
-    } else if (p.kind === 'shell' || p.kind === 'rock') {
+    } else if (p.kind === 'shell' || p.kind === 'rock' || p.kind === 'bomb') {
       const x = e ? e.x : p.tx, y = e ? e.y : p.ty;
       splash(x, y, s.splash, p.dmg, p);
-      fx({ kind: 'boom', x, y, r: s.splash, life: 0.35, color: p.kind === 'shell' ? '#7fe3e0' : s.fire ? '#ff9a3c' : '#e8d9b0' });
+      fx({ kind: 'boom', x, y, r: s.splash, life: 0.35, color: p.kind === 'shell' ? '#7fe3e0' : s.fire ? '#ff9a3c' : p.kind === 'bomb' ? '#ffd08a' : '#e8d9b0' });
       for (let i = 0; i < 6; i++) spark(x, y, p.kind === 'shell' ? '#aef' : '#b89', 110);
       if (s.zone) G.zones.push({ x, y, r: s.splash * 0.75, t: s.zone, dps: s.burn, src: p.src });
       if (s.splash > 80) G.shake = Math.max(G.shake, 0.18);
@@ -791,10 +868,10 @@
   }
 
   function updProj(p, dt) {
-    if (p.kind === 'rock') {
+    if (p.kind === 'rock' || p.kind === 'bomb') {
       p.t += dt;
       const k = Math.min(1, p.t / p.life);
-      p.x = p.sx + (p.tx - p.sx) * k; p.y = p.sy + (p.ty - p.sy) * k; p.h = Math.sin(k * Math.PI) * 90;
+      p.x = p.sx + (p.tx - p.sx) * k; p.y = p.sy + (p.ty - p.sy) * k; p.h = p.kind === 'bomb' ? TD.SKY_ALT * (1 - k * k) : Math.sin(k * Math.PI) * 90;
       if (k >= 1) { impact(p, null); p.dead = true; }
       return;
     }
@@ -834,8 +911,8 @@
     updHero(dt);
     if (G.phase === 'night') {
       G.nightT += dt;
-      // Endless realms: after FURY_AT seconds the horde stops being slowed, stunned or knocked back and speeds up, so no night lasts forever.
-      if (G.map.endless && G.nightT > TD.ENDLESS.furyAt) { if (!G.fury) { setBanner('The horde is enraged', 'They shrug off slows and knock-back, and move faster', true); TD.sfx('boss'); } G.fury = 1 + (G.nightT - TD.ENDLESS.furyAt) / 45; } else G.fury = 0;
+      // Endless realms and bonus play: after FURY_AT seconds the horde stops being slowed, stunned or knocked back and speeds up, so no night lasts forever.
+      if ((G.map.endless || G.bonus) && G.nightT > TD.ENDLESS.furyAt) { if (!G.fury) { setBanner('The horde is enraged', 'They shrug off slows and knock-back, and move faster', true); TD.sfx('boss'); } G.fury = 1 + (G.nightT - TD.ENDLESS.furyAt) / 45; } else G.fury = 0;
       while (G.queue.length && G.queue[0].t <= G.nightT) { const q = G.queue.shift(); spawn(q.type, q.path, 0, null, q.hpMul); }
     }
     for (let i = 0; i < G.enemies.length; i++) { const e = G.enemies[i]; if (e.alive) updEnemy(e, dt); if (G.phase === 'lost') return; }

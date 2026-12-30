@@ -13,7 +13,7 @@
   };
   TD.THEMES = THEMES;
 
-  const ECOL = { goblin: '#6fae3a', scout: '#e2a43f', orc: '#4b7a48', wyvern: '#8a63c9', shaman: '#3fa7b5', wraith: '#cfd8ee', ogre: '#a9743f', demon: '#c93a3a', spiderling: '#33303a', robot: '#8d99a6', dragon: '#d2552f', lich: '#7b4fc4', queen: '#2b2630', krampus: '#5a3b2e' };
+  const ECOL = { goblin: '#6fae3a', scout: '#e2a43f', orc: '#4b7a48', wyvern: '#8a63c9', shaman: '#3fa7b5', wraith: '#cfd8ee', ogre: '#a9743f', demon: '#c93a3a', king: '#5f9a34', golem: '#8b8f98', griffin: '#d9a441', phantom: '#5d4a9c', troll: '#4f8f88', spiderling: '#33303a', robot: '#8d99a6', dragon: '#d2552f', lich: '#7b4fc4', queen: '#2b2630', krampus: '#5a3b2e' };
   TD.enemyColor = t => ECOL[t] || '#fff';
 
   function shade(hex, amt) {
@@ -219,6 +219,51 @@
     }
   }
 
+  // A Sky Ship with its keel at the origin, facing +x: striped balloon, wooden hull, spinning propeller.
+  function drawSky(c, A, B, time) {
+    const cloth = A >= 3 ? '#c93a3a' : B >= 3 ? '#3b5fa8' : '#e08a3c', light = '#f6e7c4';
+    c.strokeStyle = '#5c3d24'; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(-15, -11); c.lineTo(-18, -30); c.moveTo(-5, -11); c.lineTo(-6, -26); c.moveTo(6, -11); c.lineTo(7, -26); c.moveTo(16, -12); c.lineTo(19, -30); c.stroke();
+    // balloon
+    poly(c, [-24, -36, -36, -46, -33, -35, -36, -26], shade(cloth, -0.15));
+    ell(c, 0, -36, 28, 15, cloth);
+    c.save(); c.beginPath(); c.ellipse(0, -36, 28, 15, 0, 0, TAU); c.clip();
+    ell(c, 0, -36, 17, 15, light); ell(c, 0, -36, 8, 15, cloth); ell(c, 0, -25, 30, 8, 'rgba(0,0,0,0.13)'); ell(c, -4, -45, 16, 3.5, 'rgba(255,255,255,0.3)');
+    c.restore();
+    // propeller
+    c.save(); c.translate(-23, -7); rr(c, 0, -1.5, 6, 3, 1, '#5a5f6b'); c.scale(1, Math.cos(time * 22)); rr(c, -1.5, -9, 3, 18, 1.5, '#d7dbe2'); c.restore();
+    // hull
+    poly(c, [-19, -13, 26, -14, 17, -2, 11, 0, -11, 0, -17, -4], '#8a5a34'); poly(c, [-19, -13, 26, -14, 23, -10, -18.5, -9], '#b07a45');
+    if (B >= 1) poly(c, [-16, -4, -28, 3, -12, 0], light); // steering sail
+    for (let i = 0; i < 3; i++) circle(c, -8 + i * 8, -5.5, 2, '#ffe28a');
+    rr(c, -5, -1, 10, 3, 1, A >= 2 ? '#ff8a3c' : '#3a3a48');
+    // captain, with a lookout in later ships
+    rr(c, 8, -20, 6, 8, 2, '#3b5fa8'); circle(c, 11, -22, 3.4, '#f1c9a5'); rr(c, 6.5, -26, 9, 3, 1, '#23232c');
+    if (B >= 2) { rr(c, -10, -19, 6, 7, 2, '#4f9d4f'); circle(c, -7, -21, 3.2, '#f1c9a5'); rr(c, -5, -22, 8, 2, 1, '#f2c14e'); }
+    if (A >= 1) { circle(c, -1, -14, 3, '#2a2938'); circle(c, 3.5, -14, 3, '#2a2938'); }
+  }
+  // Where the ship belongs, shown on the ground while it is away.
+  function drawMooring(c, t) {
+    const away = Math.min(1, Math.hypot(t.ships[0].x - t.x, t.ships[0].y - t.y) / 40);
+    for (const u of t.ships) shadow(c, u.x, u.y + 6, u === t.ships[0] ? 24 : 17);
+    if (away < 0.1) return;
+    c.save(); c.globalAlpha = away * 0.8; c.translate(t.x, t.y); c.strokeStyle = '#f6e7c4'; c.lineWidth = 2.5; c.lineCap = 'round';
+    c.setLineDash([5, 6]); c.beginPath(); c.ellipse(0, 4, 24, 12, 0, 0, TAU); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.arc(0, -5, 2.5, 0, TAU); c.moveTo(0, -2); c.lineTo(0, 9); c.moveTo(-4, 1); c.lineTo(4, 1); c.moveTo(-6, 5); c.quadraticCurveTo(-4, 10, 0, 9); c.quadraticCurveTo(4, 10, 6, 5); c.stroke();
+    c.restore();
+  }
+  function drawShips(c, t) {
+    t.ships.forEach((u, i) => {
+      const y = u.y - TD.SKY_ALT + Math.sin(G.time * 2.2 + i * 2 + t.x) * 3, k = i ? 0.72 : 1, pop = Math.min(1, (G.time - t.born) * 6);
+      c.save(); c.translate(u.x, y); c.rotate(Math.max(-0.12, Math.min(0.12, u.vx * 0.0012))); c.scale(k * pop * u.face, k * pop); drawSky(c, t.tiers[0], t.tiers[1], G.time + i); c.restore();
+      if (i) return;
+      for (let j = 0; j < t.tiers[0]; j++) circle(c, u.x - 6 - j * 6, y + 8, 2.3, '#ff7a59');
+      for (let j = 0; j < t.tiers[1]; j++) circle(c, u.x + 6 + j * 6, y + 8, 2.3, '#59c2ff');
+      if (t.buffed) poly(c, [u.x - 5, y - 58, u.x, y - 66, u.x + 5, y - 58], G.hero.rallyT > 0 ? '#ffd95a' : 'rgba(255,255,255,0.8)');
+      if (t.forge) forgeMark(c, u.x + (t.buffed ? 14 : 0), y - 62);
+    });
+  }
+
   TD.drawTower = function (c, type, x, y, ang, tiers, time, recoil, wind) {
     tiers = tiers || [0, 0]; ang = ang == null ? -0.6 : ang; recoil = Math.max(0, recoil || 0);
     const A = tiers[0], B = tiers[1], lvl = A + B;
@@ -272,6 +317,8 @@
       c.save(); c.translate(17, -22); c.rotate(-0.5 + Math.sin((time || 0) * 6) * 0.12 * recoil);
       rr(c, -2, -22, 4, 24, 1, '#5a5f6b'); rr(c, -2, -24, 20, 4, 1, '#6d7380'); rr(c, 15, -22, 1.5, 10, 0, '#333'); rr(c, 12, -13, 7, 5, 1, '#c9a24a'); c.restore();
       if (A >= 1) { c.save(); c.translate(-14, -30); c.rotate((time || 0) * (recoil > 0 ? 3 : 0.6)); for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); rr(c, -1.5, -8, 3, 6, 1, '#d7dbe2'); } circle(c, 0, 0, 5, '#b9bec6'); circle(c, 0, 0, 2, '#5a5f6b'); c.restore(); }
+    } else if (type === 'sky') {
+      c.save(); c.translate(2, -2); c.scale(0.86, 0.86); drawSky(c, A, B, time || 0); c.restore();
     } else if (type === 'smith') {
       drawSmith(c, A, B, time || 0);
     } else if (type === 'shaker') {
@@ -351,6 +398,43 @@
       circle(c, 0, 0, r, col); circle(c, 0, 0, r * 0.65, shade(col, 0.1));
       poly(c, [r * 0.2, -r * 0.8, r * 1.1, -r * 1.3, r * 0.75, -r * 0.4], '#2b1a1a'); poly(c, [r * 0.2, r * 0.8, r * 1.1, r * 1.3, r * 0.75, r * 0.4], '#2b1a1a');
       circle(c, r * 0.55, -5, 3, '#ffe28a'); circle(c, r * 0.55, 5, 3, '#ffe28a'); poly(c, [-r, -3, -r * 1.7, walk, -r, 3], dk);
+    } else if (type === 'king') {
+      poly(c, [0, -r * 0.9, -r * 1.7, -r * 0.9 + walk * 0.6, -r * 1.45, 0, -r * 1.7, r * 0.9 + walk * 0.6, 0, r * 0.9], '#a32f45');
+      poly(c, [1, -r + 2, -r * 0.5, -r - 8, -r * 0.35, -r * 0.5], dk); poly(c, [1, r - 2, -r * 0.5, r + 8, -r * 0.35, r * 0.5], dk);
+      circle(c, 0, 0, r, col);
+      for (let i = 0; i < 6; i++) { const a = i * TAU / 6; poly(c, [Math.cos(a - 0.35) * r * 0.55 - 3, Math.sin(a - 0.35) * r * 0.55, Math.cos(a) * r * 0.92 - 3, Math.sin(a) * r * 0.92, Math.cos(a + 0.35) * r * 0.55 - 3, Math.sin(a + 0.35) * r * 0.55], '#f2c14e'); }
+      circle(c, -3, 0, r * 0.58, '#f2c14e'); circle(c, -3, 0, r * 0.4, '#a32f45');
+      circle(c, r * 0.72, -4.5, 2.4, '#1d2233'); circle(c, r * 0.72, 4.5, 2.4, '#1d2233');
+      rr(c, r * 0.3, r * 0.85, 22, 4, 2, '#d9dde6'); rr(c, r * 0.3 + 5, r * 0.85 - 4, 3, 12, 1, '#8a5a2a');
+    } else if (type === 'golem') {
+      const lt = shade(col, 0.1), fist = walk * 1.2;
+      poly(c, [r * 0.1 + fist, -r * 0.8, r * 0.9 + fist, -r * 1.2, r * 1.1 + fist, -r * 0.75, r * 0.6 + fist, -r * 0.5], dk);
+      poly(c, [r * 0.1 - fist, r * 0.8, r * 0.9 - fist, r * 1.2, r * 1.1 - fist, r * 0.75, r * 0.6 - fist, r * 0.5], dk);
+      poly(c, [r, -r * 0.3, r * 0.55, -r * 0.9, -r * 0.35, -r, -r, -r * 0.45, -r * 0.95, r * 0.5, -r * 0.3, r, r * 0.6, r * 0.85, r, r * 0.3], col);
+      poly(c, [r * 0.5, -r * 0.2, r * 0.2, -r * 0.65, -r * 0.45, -r * 0.6, -r * 0.6, 0, -r * 0.1, r * 0.2], lt);
+      c.strokeStyle = '#ffb347'; c.lineWidth = 2; const ga = c.globalAlpha; c.globalAlpha = ga * (0.75 + Math.sin(t * 4) * 0.25);
+      c.beginPath(); c.moveTo(-r * 0.8, r * 0.1); c.lineTo(-r * 0.3, r * 0.3); c.lineTo(-r * 0.1, r * 0.75); c.moveTo(-r * 0.3, r * 0.3); c.lineTo(r * 0.3, r * 0.25); c.stroke();
+      c.globalAlpha = ga; circle(c, r * 0.65, -5, 3, '#ffb347'); circle(c, r * 0.65, 5, 3, '#ffb347');
+    } else if (type === 'griffin') {
+      const fl = Math.sin(t * 8) * 0.3;
+      [1, -1].forEach(s => { c.save(); c.scale(1, s); c.rotate(-fl);
+        for (let i = 0; i < 4; i++) poly(c, [r * 0.45 - i * 6, 4, r * 0.25 - i * 11, r * (2 - i * 0.22), -r * 0.2 - i * 10, r * (1.8 - i * 0.22), -4 - i * 4, 4], i % 2 ? dk : col);
+        c.restore(); });
+      poly(c, [-r * 0.8, -2, -r * 1.7, walk, -r * 0.8, 2], dk); circle(c, -r * 1.7, walk, 4, '#7a4a24');
+      ell(c, -r * 0.2, 0, r * 0.95, r * 0.5, '#a9743f'); circle(c, r * 0.7, 0, r * 0.46, '#fff4dc');
+      poly(c, [r * 1.05, -5, r * 1.6, 0, r * 1.05, 5], '#ff9a3c'); circle(c, r * 0.85, -4.5, 2, '#1d2233'); circle(c, r * 0.85, 4.5, 2, '#1d2233');
+    } else if (type === 'phantom') {
+      c.strokeStyle = 'rgba(160,130,240,0.55)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r + 6 + Math.sin(t * 3) * 2, 0, TAU); c.stroke();
+      poly(c, [2, -r, -r * 1.5, -r * 1.1 + walk, -r * 1.1, -r * 0.45, -r * 2.2, -r * 0.3 - walk, -r * 1.3, r * 0.1, -r * 2, r * 0.7 + walk, -r * 1.05, r * 0.6, -r * 1.4, r * 1.15 - walk, 2, r], dk);
+      circle(c, 0, 0, r, col); ell(c, r * 0.3, 0, r * 0.52, r * 0.68, '#1a1430');
+      circle(c, r * 0.45, -4.5, 3, '#e6c8ff'); circle(c, r * 0.45, 4.5, 3, '#e6c8ff');
+    } else if (type === 'troll') {
+      circle(c, 2 + walk, -r * 0.95, 8, dk); circle(c, 2 - walk, r * 0.95, 8, dk);
+      circle(c, -2, 0, r, col); [[-0.55, -0.45, 4], [-0.7, 0.3, 5], [-0.2, 0.6, 3]].forEach(q => circle(c, q[0] * r, q[1] * r, q[2], shade(col, 0.1)));
+      ell(c, r * 0.6, 0, r * 0.5, r * 0.58, shade(col, 0.07)); ell(c, r * 1.05, 0, 6, 4, dk);
+      circle(c, r * 0.7, -6.5, 2.4, '#ffe28a'); circle(c, r * 0.7, 6.5, 2.4, '#ffe28a');
+      poly(c, [r * 0.95, -9, r * 1.35, -8, r * 0.95, -5], '#f6e1b5'); poly(c, [r * 0.95, 9, r * 1.35, 8, r * 0.95, 5], '#f6e1b5');
+      poly(c, [r * 0.2 - walk, r * 0.9, r * 1.4 - walk, r * 0.95, r * 1.5 - walk, r * 1.45, r * 0.2 - walk, r * 1.1], '#6b4a2e');
     } else if (type === 'spiderling' || type === 'queen') {
       c.strokeStyle = type === 'queen' ? '#4a3f55' : '#33303a'; c.lineWidth = type === 'queen' ? 4 : 1.6; c.lineCap = 'round';
       for (let i = 0; i < 4; i++) [1, -1].forEach(s => { const a = (-0.9 + i * 0.6) + Math.sin(t * 14 + i) * 0.15; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * r * 1.3, s * (r * 0.7 + Math.abs(Math.sin(a)) * r * 0.9)); c.lineTo(Math.cos(a) * r * 1.9, s * r * 1.6); c.stroke(); });
@@ -383,6 +467,7 @@
     ell(c, e.x + 2, e.y + e.r * 0.7, e.r * (e.flying ? 0.7 : 1), e.r * 0.4, 'rgba(0,0,0,0.22)');
     c.save(); c.translate(e.x, e.y - lift + bob);
     if (e.cloak) c.globalAlpha = e.revealed ? 0.75 : 0.32;
+    const lead = e.def.boss || e.def.mini;
     if (e.def.boss) { c.globalAlpha = 0.25; circle(c, 0, 0, e.r * 1.6 + Math.sin(G.time * 4) * 3, '#ff5a5a'); c.globalAlpha = 1; }
     c.save(); c.rotate(Math.atan2(e.dy, e.dx));
     TD.drawEnemy(c, e.type, e.r, G.time + e.born * 7);
@@ -397,11 +482,11 @@
     if (e.burnT > 0) { const f = Math.sin(G.time * 18 + e.born) * 2; poly(c, [-4, -e.r, 0, -e.r - 10 - f, 4, -e.r], '#ff8a3c'); }
     if (e.poisonT > 0) circle(c, e.r * 0.7, -e.r * 0.8, 3, '#7dd957');
     if (e.stunT > 0) { for (let i = 0; i < 3; i++) circle(c, Math.cos(G.time * 8 + i * 2.1) * e.r, -e.r - 5 + Math.sin(G.time * 8 + i * 2.1) * 3, 2, '#ffe28a'); }
-    if (e.hp < e.maxHp || e.def.boss) {
-      const w = e.def.boss ? 70 : Math.max(18, e.r * 2.2), hh = e.def.boss ? 7 : 4, yy = -e.r - (e.def.boss ? 20 : 9);
+    if (e.hp < e.maxHp || lead) {
+      const w = e.def.boss ? 70 : Math.max(18, e.r * 2.2), hh = e.def.boss ? 7 : lead ? 5 : 4, yy = -e.r - (lead ? 20 : 9);
       rr(c, -w / 2 - 1, yy - 1, w + 2, hh + 2, 3, 'rgba(0,0,0,0.6)');
       rr(c, -w / 2, yy, w * Math.max(0, e.hp / e.maxHp), hh, 2, e.def.boss ? '#f2c14e' : e.armor ? '#c7ccd4' : '#ff6b5a');
-      if (e.def.boss) { c.font = '700 13px system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.7)'; c.lineWidth = 3; c.strokeText(e.def.name, 0, yy - 6); c.fillText(e.def.name, 0, yy - 6); }
+      if (lead) { c.font = (e.def.boss ? '700 13px' : '700 11px') + ' system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.7)'; c.lineWidth = 3; c.strokeText(e.def.name, 0, yy - 6); c.fillText(e.def.name, 0, yy - 6); }
     }
     c.restore();
   }
@@ -560,6 +645,11 @@
       circle(c, p.x, p.y - p.h, 7, p.s.fire ? '#ff8a3c' : '#8f8d86'); if (p.s.fire) circle(c, p.x, p.y - p.h, 4, '#ffe28a');
       return;
     }
+    if (p.kind === 'bomb') {
+      ell(c, p.x, p.y + 4, 5, 2.5, 'rgba(0,0,0,0.25)');
+      circle(c, p.x, p.y - p.h, p.s.splash > 50 ? 6.5 : 5, '#2a2938'); circle(c, p.x - 1.5, p.y - p.h - 2, 1.6, '#8b8f96'); circle(c, p.x, p.y - p.h - 7, 2.2, p.s.fire ? '#ff8a3c' : '#ffd95a');
+      return;
+    }
     c.save(); c.translate(p.x, p.y);
     if (p.kind === 'arrow') {
       c.rotate(p.free ? Math.atan2(p.vy, p.vx) : p.ang || 0);
@@ -694,7 +784,7 @@
     if (sel && sel.stats.range) ring(c, sel.x, sel.y, sel.stats.range, sel.stats.minRange, true);
     let ghost = null;
     if (G.placing && TD.mouse && TD.mouse.inside) {
-      const ok = TD.canPlace(TD.mouse.x, TD.mouse.y) && G.gold >= TD.costOf(G.placing);
+      const ok = TD.canPlace(TD.mouse.x, TD.mouse.y, G.placing) && G.gold >= TD.costOf(G.placing);
       ghost = { x: TD.mouse.x, y: TD.mouse.y, ok };
       const b = TD.TOWERS[G.placing].base;
       if (b.range) ring(c, ghost.x, ghost.y, b.range, b.minRange, ok);
@@ -714,6 +804,7 @@
       else if (o.t) {
         const t = o.t, pop = Math.min(1, (G.time - t.born) * 6);
         if (t === sel) { c.strokeStyle = '#ffd95a'; c.lineWidth = 3; c.beginPath(); c.ellipse(t.x, t.y + 6, 30, 14, 0, 0, TAU); c.stroke(); }
+        if (t.ships) { drawMooring(c, t); continue; } // the ships themselves are drawn above everyone
         if (pop < 1) { c.save(); c.translate(t.x, t.y); c.scale(1, pop); c.translate(-t.x, -t.y); }
         TD.drawTower(c, t.type, t.x, t.y, t.angle, t.tiers, G.time, t.recoil, t.wind > 0 ? Math.min(1, (t.wind / t.stats.windup) * 1.6) : 0);
         if (t.turrets) drawTurrets(c, t);
@@ -726,6 +817,7 @@
       else if (o.h) drawHero(c);
     }
     for (const e of G.enemies) if (e.flying) drawEnemy(c, e);
+    for (const t of G.towers) if (t.ships) drawShips(c, t);
     for (const p of G.projs) drawProj(c, p);
     for (const f of G.fx) drawFx(c, f);
 
@@ -738,7 +830,7 @@
       L.fillStyle = 'rgba(' + th.night + ',' + (0.42 * G.dark).toFixed(3) + ')'; L.fillRect(0, 0, light.width, light.height);
       L.globalCompositeOperation = 'destination-out';
       const hole = (x, y, r) => { const g = L.createRadialGradient(x / 4, y / 4, 0, x / 4, y / 4, r / 4); g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); L.fillStyle = g; L.beginPath(); L.arc(x / 4, y / 4, r / 4, 0, TAU); L.fill(); };
-      for (const t of G.towers) hole(t.x, t.y - 10, t.def.econ ? 70 : 105);
+      for (const t of G.towers) if (t.ships) t.ships.forEach(u => hole(u.x, u.y - 30, 105)); else hole(t.x, t.y - 10, t.def.econ ? 70 : 105);
       hole(G.castle.x, G.castle.y - 10, 210);
       if (G.hero.down <= 0) hole(G.hero.x, G.hero.y, 150);
       for (const f of G.fx) if (f.kind === 'boom') hole(f.x, f.y, f.r * 2);

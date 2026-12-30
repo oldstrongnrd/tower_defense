@@ -47,13 +47,28 @@ tier 3. Each tower can target First / Last / Strong / Close.
 | Catapult | Map-wide siege, ground only | Firebrand (burning ground) · Siege (range, cluster shots) |
 | Earth Shaker | Smashes the ground, hitting everything around him; short reach, ground only | Titan (aftershock, knock-back) · Tremor (reach, slow, stun) |
 | Blacksmith | Does not fight; strengthens towers and the hero inside his circle | Weaponsmith (tower attack, wider circle, speed) · Armourer (hero health, attack, protection) |
+| Sky Ship | An airship that flies after enemies and bombs them; hits flyers, can hang over a road | Bombardier (bigger bombs, fire, carpet bombing) · Captain (speed, sees cloaked, a fleet of three) |
 | Farm | Gold every dawn | Harvest (more income) · Treasury (interest on savings) |
 
 ### Enemies
 Goblins, fast Scouts, Armoured Orcs (shrug off arrows), flying Wyverns,
-healing Shamans, cloaked Wraiths, Ogres that split into goblins, Demon Lord
-mini-bosses — and a boss on the last night of each realm: the Giant Robot,
+healing Shamans, cloaked Wraiths, Ogres that split into goblins — and a boss on the last night of each realm: the Giant Robot,
 Mountain Dragon, Dungeon Lich and Spider Queen.
+
+### Mini-bosses
+Some nights are led by a mini-boss. The day before, a banner names it and says how to beat it.
+
+| Mini-boss | Trick | Answer |
+| --- | --- | --- |
+| Demon Lord | Speeds up enemies around him | Kill him early |
+| Goblin King | Keeps calling goblins | Splash damage |
+| Stone Golem | Heavy armour; cannot be slowed, stunned or pushed | Magic, explosives |
+| Storm Griffin | Flies and swoops forward | Towers that hit flyers |
+| Phantom | Cloaked, and hides enemies near it | Your hero, ninjas, Eagle Eye |
+| Cave Troll | Heals itself | Fire or poison |
+
+Each realm lists its nights (`minis`) and who comes (`miniPool`) in `js/data.js`. In Winterfest one
+comes every night ending in 5 or 8.
 
 ### The Builder
 The seventh building (key `7`) does not shoot. It builds small support turrets on
@@ -75,6 +90,13 @@ helping. Towers that fire several shots at once share the bonus between the shot
 turrets. Two blacksmiths do not add up (the best bonus counts), the keep is not affected, and he
 stops helping while Krampus has him frozen.
 
+### The Sky Ship
+The tenth building (key `0`) is a flying tower. It hovers at its mooring until enemies enter its
+circle, then sails out, keeps above them and drops bombs on ground and flying enemies alike. It is the
+only tower that can be placed over a road, and it hangs too high for Krampus to freeze. The hero's
+aura and the Blacksmith help it when its mooring is inside their circle, and a fleet or a carpet of
+bombs shares the Blacksmith's bonus.
+
 ### Realms
 Shepherd's Lane (one road) → Greenfield (one road, a second opens halfway) →
 Mountain Pass (two, then three) → Dark Dungeon (three, then four) → Castle Siege
@@ -94,6 +116,14 @@ keep always falls in the end, so the ending celebrates the stand: nights held,
 raids repelled and a title (Snow Scout up to Legend of Winterfest). The number
 of nights you survive is your high score, kept separately for each difficulty.
 
+### Bonus play
+Winning any other realm offers **Keep going: bonus play**. The keep is repaired, your towers stay,
+and the nights carry on until the keep falls. Each bonus night brings tougher enemies and a slightly
+bigger crowd, mini-bosses come on the 5th and 8th, and the realm's boss raids with an escort on the 10th,
+over and over. Your stars are safe whatever happens. The most nights you have held shows on the realm's
+card, separately for each difficulty. You can also leave and start bonus play later from the menu.
+The numbers are in `TD.BONUS` in `js/data.js`.
+
 ### Difficulty
 Pick Easy, Normal, Hard or EXTREME on the realm select screen. It changes enemy
 health, wave size, dawn income and the keep's health, and is remembered in your
@@ -103,7 +133,7 @@ browser. The numbers are in `TD.DIFFS` in `js/data.js`.
 
 | Key | Action |
 | --- | --- |
-| `1`–`9` | Pick a building (click to place, `Shift` to keep placing) |
+| `1`–`9`, `0` | Pick a building (click to place, `Shift` to keep placing) |
 | `Z` / `X` | Upgrade selected tower, path 1 / path 2 |
 | `Tab` | Cycle targeting |
 | `Del` | Sell |
@@ -138,7 +168,7 @@ On Cloudflare, the game can offer "Sign in with Google" so a player's stars foll
 any device. Signing in is optional; guests keep playing with browser saves. Until the steps
 below are done, the sign-in row simply does not appear.
 
-What is stored: one small record per player (stars per realm, the Winterfest high score, sound setting, whether the
+What is stored: one small record per player (stars per realm, the most nights held in each realm, sound setting, whether the
 help screen was seen), keyed by their Google account ID. No name or email is stored.
 
 ### 1. Deploy the game as a Cloudflare Worker
