@@ -212,7 +212,13 @@
     shaman: { name: 'Shaman', hp: 70, speed: 44, gold: 16, cost: 3.5, leak: 2, r: 10, gap: 1.8, ward: 0.6, heal: true, tip: 'Heals other enemies nearby and resists magic.' },
     wraith: { name: 'Wraith', hp: 60, speed: 60, gold: 14, cost: 3, leak: 2, r: 10, gap: 1.0, cloak: true, tip: 'Cloaked. Only ninjas, Eagle Eye archers, the keep and your hero can reveal it.' },
     ogre: { name: 'Ogre', hp: 380, speed: 28, gold: 30, cost: 8, leak: 4, r: 17, gap: 2.4, melee: 8, split: ['goblin', 3], tip: 'Huge. Goblins tumble out when it falls.' },
-    demon: { name: 'Demon Lord', hp: 750, speed: 26, gold: 120, cost: 30, leak: 6, r: 20, gap: 4, melee: 12, haste: true, mini: true, tip: 'Mini-boss. Speeds up enemies around it.' },
+    demon: { name: 'Demon Lord', hp: 750, speed: 26, gold: 120, cost: 30, leak: 6, r: 20, gap: 4, melee: 12, haste: true, mini: true, tip: 'Mini-boss. Speeds up enemies around it.', hint: 'He speeds up every enemy around him' },
+    // Mini-bosses. Each has one trick and one answer to it; hint is the banner line that warns the player.
+    king: { name: 'Goblin King', hp: 480, speed: 27, gold: 110, cost: 30, leak: 6, r: 17, gap: 4, melee: 8, summon: ['goblin', 2], mini: true, tip: 'Mini-boss. Keeps calling goblins to his side. Splash damage clears them.', hint: 'He keeps calling more goblins. Bring splash damage' },
+    golem: { name: 'Stone Golem', hp: 620, speed: 21, gold: 130, cost: 30, leak: 6, r: 22, gap: 4, armor: 8, melee: 14, steady: true, mini: true, tip: 'Mini-boss. Rock-hard armour, and cannot be slowed, stunned or pushed. Use magic or explosives.', hint: 'Nothing slows or stuns it. Bring magic or explosives' },
+    griffin: { name: 'Storm Griffin', hp: 270, speed: 25, gold: 130, cost: 30, leak: 5, r: 19, gap: 4, flying: true, dive: true, mini: true, tip: 'Mini-boss. Flies, and swoops forward in sudden bursts. Needs towers that hit flyers.', hint: 'It flies and swoops. Bring towers that hit flyers' },
+    phantom: { name: 'Phantom', hp: 480, speed: 32, gold: 130, cost: 30, leak: 6, r: 17, gap: 4, cloak: true, shroud: true, mini: true, tip: 'Mini-boss. Cloaked, and hides every enemy near it. Send your hero, ninjas or Eagle Eye archers.', hint: 'It hides enemies near it. Send your hero to reveal them' },
+    troll: { name: 'Cave Troll', hp: 680, speed: 25, gold: 130, cost: 30, leak: 6, r: 21, gap: 4, melee: 14, regen: 0.02, mini: true, tip: 'Mini-boss. Heals itself all the time, unless it is burning or poisoned.', hint: 'It heals itself. Fire and poison stop that' },
     spiderling: { name: 'Spiderling', hp: 14, speed: 95, gold: 1, cost: 0.4, leak: 1, r: 6, gap: 0.25, tip: 'Tiny, fast, numerous.' },
     robot: { name: 'Giant Robot', hp: 950, speed: 20, gold: 300, cost: 60, leak: 99, r: 28, armor: 5, melee: 16, boss: true, tip: 'Boss. Heavily armoured.' },
     dragon: { name: 'Mountain Dragon', hp: 800, speed: 27, gold: 350, cost: 60, leak: 99, r: 30, flying: true, boss: true, tip: 'Boss. Flies over everything.' },
@@ -240,7 +246,7 @@
     },
     {
       id: 1, name: 'Greenfield', desc: 'Quiet farmland, until a second road opens behind you.', theme: 'meadow',
-      nights: 10, gold: 300, income: 70, pace: 0.9, lives: 20, budget: 8, hp: 1.2, boss: 'robot', minis: [8],
+      nights: 10, gold: 300, income: 70, pace: 0.9, lives: 20, budget: 8, hp: 1.2, boss: 'robot', minis: [5, 8], miniPool: ['king', 'demon'],
       unlock: [['goblin', 1], ['scout', 3], ['orc', 4], ['wyvern', 7], ['ogre', 9]],
       castle: { x: 800, y: 380 },
       paths: [
@@ -251,7 +257,7 @@
     },
     {
       id: 2, name: 'Mountain Pass', desc: 'Two mountain trails, then a third over the summit.', theme: 'mountain',
-      nights: 12, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 5.2, hp: 1.4, boss: 'dragon', minis: [5, 9],
+      nights: 12, gold: 360, income: 85, pace: 0.85, lives: 20, budget: 5.2, hp: 1.4, boss: 'dragon', minis: [5, 8, 10], miniPool: ['golem', 'griffin', 'demon'],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 4], ['shaman', 6], ['ogre', 7], ['wraith', 8]],
       castle: { x: 640, y: 400 },
       paths: [
@@ -263,7 +269,7 @@
     },
     {
       id: 3, name: 'Dark Dungeon', desc: 'The keep sits at the heart of the maze. Four ways in.', theme: 'dungeon',
-      nights: 12, gold: 480, income: 110, pace: 0.85, lives: 20, budget: 7, hp: 1.3, boss: 'lich', minis: [4, 8],
+      nights: 12, gold: 480, income: 110, pace: 0.85, lives: 20, budget: 7, hp: 1.3, boss: 'lich', minis: [4, 8, 10], miniPool: ['demon', 'phantom', 'troll'],
       unlock: [['goblin', 1], ['orc', 2], ['scout', 4], ['wraith', 5], ['wyvern', 6], ['shaman', 7], ['ogre', 8]],
       castle: { x: 640, y: 350 },
       paths: [
@@ -276,7 +282,7 @@
     },
     {
       id: 4, name: 'Castle Siege', desc: 'Four roads from the first night, then a fifth. One last stand.', theme: 'siege',
-      nights: 15, gold: 560, income: 140, pace: 0.75, lives: 20, budget: 5.4, hp: 1.4, boss: 'queen', minis: [5, 9, 12],
+      nights: 15, gold: 560, income: 140, pace: 0.75, lives: 20, budget: 5.4, hp: 1.4, boss: 'queen', minis: [4, 6, 9, 11, 13], miniPool: ['king', 'golem', 'griffin', 'troll', 'phantom'],
       unlock: [['goblin', 1], ['scout', 1], ['orc', 2], ['wyvern', 3], ['wraith', 4], ['shaman', 5], ['ogre', 6], ['spiderling', 8]],
       castle: { x: 640, y: 370 },
       paths: [
@@ -290,7 +296,7 @@
     },
     {
       id: 5, name: 'Winterfest', desc: 'Endless. A new road every 5 nights. How long can you hold?', theme: 'xmas', bonus: true, endless: true,
-      nights: Infinity, gold: 320, income: 80, pace: 0.85, lives: 20, budget: 6, hp: 1.35, boss: 'krampus', minis: [4, 8],
+      nights: Infinity, gold: 320, income: 80, pace: 0.85, lives: 20, budget: 6, hp: 1.35, boss: 'krampus', minis: [], miniPool: ['king', 'golem', 'demon', 'griffin', 'troll', 'phantom'],
       unlock: [['goblin', 1], ['scout', 2], ['orc', 3], ['wyvern', 6], ['wraith', 8], ['shaman', 10], ['ogre', 12], ['spiderling', 14]],
       castle: { x: 1050, y: 360 },
       paths: [
@@ -347,6 +353,15 @@
   // Roads attacked on night n: every road that has opened.
   TD.activeRoads = function (map, n) { return map.paths.map((_, i) => i).filter(i => TD.roadOpens(map, i) <= n); };
 
+  // Which mini-boss leads night n, or null. minis: the nights they come (endless realms: every night
+  // ending in 5 or 8); miniPool: who comes, in order, starting over at the end. Without a pool, all take turns.
+  TD.miniFor = function (map, n) {
+    const i = map.endless ? (n % 10 === 5 ? Math.floor(n / 10) * 2 : n % 10 === 8 ? Math.floor(n / 10) * 2 + 1 : -1) : (map.minis || []).indexOf(n);
+    if (i < 0) return null;
+    const pool = map.miniPool || Object.keys(TD.ENEMIES).filter(t => TD.ENEMIES[t].mini && (!TD.ENEMIES[t].flying || (map.air || []).length));
+    return pool[i % pool.length];
+  };
+
   TD.genWave = function (map, n) {
     const rnd = TD.rng(map.id * 977 + n * 131);
     const P = map.paths.length;
@@ -364,12 +379,12 @@
     const laneFor = type => (TD.ENEMIES[type].flying && airN ? P + Math.floor(rnd() * airN) : lane());
     let boss = null;
     if (map.endless ? n % 10 === 0 : n === map.nights) boss = map.boss;
-    else if (map.endless ? n % 5 === 0 : map.minis.includes(n)) boss = 'demon';
+    else boss = TD.miniFor(map, n);
     let raid = 0;
     if (boss) {
-      const bg = { type: boss, count: 1, gap: 1, delay: 7, path: boss === 'demon' ? lane() : TD.ENEMIES[boss].flying && airN ? P : 0 };
+      const bg = { type: boss, count: 1, gap: 1, delay: 7, path: TD.ENEMIES[boss].mini ? laneFor(boss) : TD.ENEMIES[boss].flying && airN ? P : 0 };
       groups.push(bg);
-      budget *= boss === 'demon' ? 0.65 : 0.7;
+      budget *= TD.ENEMIES[boss].mini ? 0.65 : 0.7;
       if (map.endless && boss === map.boss) {
         // A raid: the boss returns a little stronger each time, with a bigger escort on his road.
         raid = n / 10;

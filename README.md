@@ -40,9 +40,23 @@ tier 3. Each tower can target First / Last / Strong / Close.
 
 ### Enemies
 Goblins, fast Scouts, Armoured Orcs (shrug off arrows), flying Wyverns,
-healing Shamans, cloaked Wraiths, Ogres that split into goblins, Demon Lord
-mini-bosses — and a boss on the last night of each realm: the Giant Robot,
+healing Shamans, cloaked Wraiths, Ogres that split into goblins — and a boss on the last night of each realm: the Giant Robot,
 Mountain Dragon, Dungeon Lich and Spider Queen.
+
+### Mini-bosses
+Some nights are led by a mini-boss. The day before, a banner names it and says how to beat it.
+
+| Mini-boss | Trick | Answer |
+| --- | --- | --- |
+| Demon Lord | Speeds up enemies around him | Kill him early |
+| Goblin King | Keeps calling goblins | Splash damage |
+| Stone Golem | Heavy armour; cannot be slowed, stunned or pushed | Magic, explosives |
+| Storm Griffin | Flies and swoops forward | Towers that hit flyers |
+| Phantom | Cloaked, and hides enemies near it | Your hero, ninjas, Eagle Eye |
+| Cave Troll | Heals itself | Fire or poison |
+
+Each realm lists its nights (`minis`) and who comes (`miniPool`) in `js/data.js`. In Winterfest one
+comes every night ending in 5 or 8.
 
 ### The Builder
 The seventh building (key `7`) does not shoot. It builds small support turrets on

@@ -13,7 +13,7 @@
   };
   TD.THEMES = THEMES;
 
-  const ECOL = { goblin: '#6fae3a', scout: '#e2a43f', orc: '#4b7a48', wyvern: '#8a63c9', shaman: '#3fa7b5', wraith: '#cfd8ee', ogre: '#a9743f', demon: '#c93a3a', spiderling: '#33303a', robot: '#8d99a6', dragon: '#d2552f', lich: '#7b4fc4', queen: '#2b2630', krampus: '#5a3b2e' };
+  const ECOL = { goblin: '#6fae3a', scout: '#e2a43f', orc: '#4b7a48', wyvern: '#8a63c9', shaman: '#3fa7b5', wraith: '#cfd8ee', ogre: '#a9743f', demon: '#c93a3a', king: '#5f9a34', golem: '#8b8f98', griffin: '#d9a441', phantom: '#5d4a9c', troll: '#4f8f88', spiderling: '#33303a', robot: '#8d99a6', dragon: '#d2552f', lich: '#7b4fc4', queen: '#2b2630', krampus: '#5a3b2e' };
   TD.enemyColor = t => ECOL[t] || '#fff';
 
   function shade(hex, amt) {
@@ -351,6 +351,43 @@
       circle(c, 0, 0, r, col); circle(c, 0, 0, r * 0.65, shade(col, 0.1));
       poly(c, [r * 0.2, -r * 0.8, r * 1.1, -r * 1.3, r * 0.75, -r * 0.4], '#2b1a1a'); poly(c, [r * 0.2, r * 0.8, r * 1.1, r * 1.3, r * 0.75, r * 0.4], '#2b1a1a');
       circle(c, r * 0.55, -5, 3, '#ffe28a'); circle(c, r * 0.55, 5, 3, '#ffe28a'); poly(c, [-r, -3, -r * 1.7, walk, -r, 3], dk);
+    } else if (type === 'king') {
+      poly(c, [0, -r * 0.9, -r * 1.7, -r * 0.9 + walk * 0.6, -r * 1.45, 0, -r * 1.7, r * 0.9 + walk * 0.6, 0, r * 0.9], '#a32f45');
+      poly(c, [1, -r + 2, -r * 0.5, -r - 8, -r * 0.35, -r * 0.5], dk); poly(c, [1, r - 2, -r * 0.5, r + 8, -r * 0.35, r * 0.5], dk);
+      circle(c, 0, 0, r, col);
+      for (let i = 0; i < 6; i++) { const a = i * TAU / 6; poly(c, [Math.cos(a - 0.35) * r * 0.55 - 3, Math.sin(a - 0.35) * r * 0.55, Math.cos(a) * r * 0.92 - 3, Math.sin(a) * r * 0.92, Math.cos(a + 0.35) * r * 0.55 - 3, Math.sin(a + 0.35) * r * 0.55], '#f2c14e'); }
+      circle(c, -3, 0, r * 0.58, '#f2c14e'); circle(c, -3, 0, r * 0.4, '#a32f45');
+      circle(c, r * 0.72, -4.5, 2.4, '#1d2233'); circle(c, r * 0.72, 4.5, 2.4, '#1d2233');
+      rr(c, r * 0.3, r * 0.85, 22, 4, 2, '#d9dde6'); rr(c, r * 0.3 + 5, r * 0.85 - 4, 3, 12, 1, '#8a5a2a');
+    } else if (type === 'golem') {
+      const lt = shade(col, 0.1), fist = walk * 1.2;
+      poly(c, [r * 0.1 + fist, -r * 0.8, r * 0.9 + fist, -r * 1.2, r * 1.1 + fist, -r * 0.75, r * 0.6 + fist, -r * 0.5], dk);
+      poly(c, [r * 0.1 - fist, r * 0.8, r * 0.9 - fist, r * 1.2, r * 1.1 - fist, r * 0.75, r * 0.6 - fist, r * 0.5], dk);
+      poly(c, [r, -r * 0.3, r * 0.55, -r * 0.9, -r * 0.35, -r, -r, -r * 0.45, -r * 0.95, r * 0.5, -r * 0.3, r, r * 0.6, r * 0.85, r, r * 0.3], col);
+      poly(c, [r * 0.5, -r * 0.2, r * 0.2, -r * 0.65, -r * 0.45, -r * 0.6, -r * 0.6, 0, -r * 0.1, r * 0.2], lt);
+      c.strokeStyle = '#ffb347'; c.lineWidth = 2; const ga = c.globalAlpha; c.globalAlpha = ga * (0.75 + Math.sin(t * 4) * 0.25);
+      c.beginPath(); c.moveTo(-r * 0.8, r * 0.1); c.lineTo(-r * 0.3, r * 0.3); c.lineTo(-r * 0.1, r * 0.75); c.moveTo(-r * 0.3, r * 0.3); c.lineTo(r * 0.3, r * 0.25); c.stroke();
+      c.globalAlpha = ga; circle(c, r * 0.65, -5, 3, '#ffb347'); circle(c, r * 0.65, 5, 3, '#ffb347');
+    } else if (type === 'griffin') {
+      const fl = Math.sin(t * 8) * 0.3;
+      [1, -1].forEach(s => { c.save(); c.scale(1, s); c.rotate(-fl);
+        for (let i = 0; i < 4; i++) poly(c, [r * 0.45 - i * 6, 4, r * 0.25 - i * 11, r * (2 - i * 0.22), -r * 0.2 - i * 10, r * (1.8 - i * 0.22), -4 - i * 4, 4], i % 2 ? dk : col);
+        c.restore(); });
+      poly(c, [-r * 0.8, -2, -r * 1.7, walk, -r * 0.8, 2], dk); circle(c, -r * 1.7, walk, 4, '#7a4a24');
+      ell(c, -r * 0.2, 0, r * 0.95, r * 0.5, '#a9743f'); circle(c, r * 0.7, 0, r * 0.46, '#fff4dc');
+      poly(c, [r * 1.05, -5, r * 1.6, 0, r * 1.05, 5], '#ff9a3c'); circle(c, r * 0.85, -4.5, 2, '#1d2233'); circle(c, r * 0.85, 4.5, 2, '#1d2233');
+    } else if (type === 'phantom') {
+      c.strokeStyle = 'rgba(160,130,240,0.55)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r + 6 + Math.sin(t * 3) * 2, 0, TAU); c.stroke();
+      poly(c, [2, -r, -r * 1.5, -r * 1.1 + walk, -r * 1.1, -r * 0.45, -r * 2.2, -r * 0.3 - walk, -r * 1.3, r * 0.1, -r * 2, r * 0.7 + walk, -r * 1.05, r * 0.6, -r * 1.4, r * 1.15 - walk, 2, r], dk);
+      circle(c, 0, 0, r, col); ell(c, r * 0.3, 0, r * 0.52, r * 0.68, '#1a1430');
+      circle(c, r * 0.45, -4.5, 3, '#e6c8ff'); circle(c, r * 0.45, 4.5, 3, '#e6c8ff');
+    } else if (type === 'troll') {
+      circle(c, 2 + walk, -r * 0.95, 8, dk); circle(c, 2 - walk, r * 0.95, 8, dk);
+      circle(c, -2, 0, r, col); [[-0.55, -0.45, 4], [-0.7, 0.3, 5], [-0.2, 0.6, 3]].forEach(q => circle(c, q[0] * r, q[1] * r, q[2], shade(col, 0.1)));
+      ell(c, r * 0.6, 0, r * 0.5, r * 0.58, shade(col, 0.07)); ell(c, r * 1.05, 0, 6, 4, dk);
+      circle(c, r * 0.7, -6.5, 2.4, '#ffe28a'); circle(c, r * 0.7, 6.5, 2.4, '#ffe28a');
+      poly(c, [r * 0.95, -9, r * 1.35, -8, r * 0.95, -5], '#f6e1b5'); poly(c, [r * 0.95, 9, r * 1.35, 8, r * 0.95, 5], '#f6e1b5');
+      poly(c, [r * 0.2 - walk, r * 0.9, r * 1.4 - walk, r * 0.95, r * 1.5 - walk, r * 1.45, r * 0.2 - walk, r * 1.1], '#6b4a2e');
     } else if (type === 'spiderling' || type === 'queen') {
       c.strokeStyle = type === 'queen' ? '#4a3f55' : '#33303a'; c.lineWidth = type === 'queen' ? 4 : 1.6; c.lineCap = 'round';
       for (let i = 0; i < 4; i++) [1, -1].forEach(s => { const a = (-0.9 + i * 0.6) + Math.sin(t * 14 + i) * 0.15; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * r * 1.3, s * (r * 0.7 + Math.abs(Math.sin(a)) * r * 0.9)); c.lineTo(Math.cos(a) * r * 1.9, s * r * 1.6); c.stroke(); });
@@ -383,6 +420,7 @@
     ell(c, e.x + 2, e.y + e.r * 0.7, e.r * (e.flying ? 0.7 : 1), e.r * 0.4, 'rgba(0,0,0,0.22)');
     c.save(); c.translate(e.x, e.y - lift + bob);
     if (e.cloak) c.globalAlpha = e.revealed ? 0.75 : 0.32;
+    const lead = e.def.boss || e.def.mini;
     if (e.def.boss) { c.globalAlpha = 0.25; circle(c, 0, 0, e.r * 1.6 + Math.sin(G.time * 4) * 3, '#ff5a5a'); c.globalAlpha = 1; }
     c.save(); c.rotate(Math.atan2(e.dy, e.dx));
     TD.drawEnemy(c, e.type, e.r, G.time + e.born * 7);
@@ -397,11 +435,11 @@
     if (e.burnT > 0) { const f = Math.sin(G.time * 18 + e.born) * 2; poly(c, [-4, -e.r, 0, -e.r - 10 - f, 4, -e.r], '#ff8a3c'); }
     if (e.poisonT > 0) circle(c, e.r * 0.7, -e.r * 0.8, 3, '#7dd957');
     if (e.stunT > 0) { for (let i = 0; i < 3; i++) circle(c, Math.cos(G.time * 8 + i * 2.1) * e.r, -e.r - 5 + Math.sin(G.time * 8 + i * 2.1) * 3, 2, '#ffe28a'); }
-    if (e.hp < e.maxHp || e.def.boss) {
-      const w = e.def.boss ? 70 : Math.max(18, e.r * 2.2), hh = e.def.boss ? 7 : 4, yy = -e.r - (e.def.boss ? 20 : 9);
+    if (e.hp < e.maxHp || lead) {
+      const w = e.def.boss ? 70 : Math.max(18, e.r * 2.2), hh = e.def.boss ? 7 : lead ? 5 : 4, yy = -e.r - (lead ? 20 : 9);
       rr(c, -w / 2 - 1, yy - 1, w + 2, hh + 2, 3, 'rgba(0,0,0,0.6)');
       rr(c, -w / 2, yy, w * Math.max(0, e.hp / e.maxHp), hh, 2, e.def.boss ? '#f2c14e' : e.armor ? '#c7ccd4' : '#ff6b5a');
-      if (e.def.boss) { c.font = '700 13px system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.7)'; c.lineWidth = 3; c.strokeText(e.def.name, 0, yy - 6); c.fillText(e.def.name, 0, yy - 6); }
+      if (lead) { c.font = (e.def.boss ? '700 13px' : '700 11px') + ' system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.7)'; c.lineWidth = 3; c.strokeText(e.def.name, 0, yy - 6); c.fillText(e.def.name, 0, yy - 6); }
     }
     c.restore();
   }

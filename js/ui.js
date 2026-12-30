@@ -360,7 +360,7 @@
     const right = el('div');
     right.appendChild(el('h4', '', 'Know your enemy'));
     const foes = el('div', 'foes');
-    ['goblin', 'scout', 'orc', 'wyvern', 'shaman', 'wraith', 'ogre', 'demon', 'robot', 'dragon', 'lich', 'queen', 'krampus'].forEach(t => {
+    ['goblin', 'scout', 'orc', 'wyvern', 'shaman', 'wraith', 'ogre', 'demon', 'king', 'golem', 'griffin', 'phantom', 'troll', 'robot', 'dragon', 'lich', 'queen', 'krampus'].forEach(t => {
       const def = TD.ENEMIES[t], f = el('div', 'foe');
       f.appendChild(icon(x => { x.translate(17, 17); const k = Math.min(1, 11 / def.r); x.scale(k, k); TD.drawEnemy(x, t, def.r, 0); }, 34));
       f.appendChild(el('div', '', '<b>' + def.name + '</b> <span>— ' + def.tip + '</span>'));
