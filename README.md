@@ -105,6 +105,14 @@ keep always falls in the end, so the ending celebrates the stand: nights held,
 raids repelled and a title (Snow Scout up to Legend of Winterfest). The number
 of nights you survive is your high score, kept separately for each difficulty.
 
+### Bonus play
+Winning any other realm offers **Keep going: bonus play**. The keep is repaired, your towers stay,
+and the nights carry on until the keep falls. Each bonus night brings tougher enemies and a slightly
+bigger crowd, mini-bosses come on the 5th and 8th, and the realm's boss raids with an escort on the 10th,
+over and over. Your stars are safe whatever happens. The most nights you have held shows on the realm's
+card, separately for each difficulty. You can also leave and start bonus play later from the menu.
+The numbers are in `TD.BONUS` in `js/data.js`.
+
 ### Difficulty
 Pick Easy, Normal, Hard or EXTREME on the realm select screen. It changes enemy
 health, wave size, dawn income and the keep's health, and is remembered in your
@@ -149,7 +157,7 @@ On Cloudflare, the game can offer "Sign in with Google" so a player's stars foll
 any device. Signing in is optional; guests keep playing with browser saves. Until the steps
 below are done, the sign-in row simply does not appear.
 
-What is stored: one small record per player (stars per realm, the Winterfest high score, sound setting, whether the
+What is stored: one small record per player (stars per realm, the most nights held in each realm, sound setting, whether the
 help screen was seen), keyed by their Google account ID. No name or email is stored.
 
 ### 1. Deploy the game as a Cloudflare Worker
