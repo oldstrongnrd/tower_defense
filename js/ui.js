@@ -162,7 +162,7 @@
       return;
     }
     let hit = null, best = 30;
-    for (const t of G.towers) { const d = Math.hypot(t.x - p.x, t.y - 12 - p.y); if (d < best) { best = d; hit = t; } }
+    for (const t of G.towers) { const d = Math.min(Math.hypot(t.x - p.x, t.y - 12 - p.y), ...(t.ships || []).map(u => Math.hypot(u.x - p.x, u.y - TD.SKY_ALT - 20 - p.y))); if (d < best) { best = d; hit = t; } }
     if (!hit && Math.abs(p.x - G.castle.x) < 66 && p.y > G.castle.y - 100 && p.y < G.castle.y + 36) hit = G.castle;
     if (hit) { select(hit === G.selected ? null : hit); TD.sfx('click'); return; }
     if (G.selected) { select(null); return; }
@@ -187,7 +187,7 @@
     else if (k === 'f') cycleSpeed();
     else if (k === 'p') togglePause();
     else if (k === 'm') toggleMute();
-    else if (k >= '1' && k <= String(TD.BUILD_ORDER.length)) choose(TD.BUILD_ORDER[+k - 1]);
+    else if (/^[0-9]$/.test(k) && TD.BUILD_ORDER.some(b => TD.TOWERS[b].key === k)) choose(TD.BUILD_ORDER.find(b => TD.TOWERS[b].key === k));
     else if (G.selected && k === 'z') TD.upgrade(G.selected, 0);
     else if (G.selected && k === 'x') TD.upgrade(G.selected, 1);
     else if (G.selected && !G.selected.castle && (k === 'backspace' || k === 'delete')) TD.sell(G.selected);
@@ -361,9 +361,10 @@
       '<h4>Your hero</h4><ul><li>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the ground.</li>' +
       '<li>The hero fights anything nearby, reveals cloaked enemies and buffs towers inside the aura.</li>' +
       '<li><kbd>Q</kbd> Rally: buffed towers fire 50% faster for 6 seconds.</li></ul>' +
-      '<h4>Towers</h4><ul><li><kbd>1</kbd>–<kbd>' + TD.BUILD_ORDER.length + '</kbd> pick a building, click to place (<kbd>Shift</kbd>: several).</li>' +
+      '<h4>Towers</h4><ul><li><kbd>1</kbd>–<kbd>9</kbd> and <kbd>0</kbd> pick a building, click to place (<kbd>Shift</kbd>: several).</li>' +
       '<li>The Builder raises small turrets on nearby open ground.</li>' +
       '<li>The Blacksmith makes towers and your hero stronger while they are inside his circle.</li>' +
+      '<li>The Sky Ship flies after enemies in its circle and can be placed over a road.</li>' +
       '<li>Click a tower to upgrade. Each has two paths — only one can reach tier 3.</li>' +
       '<li><kbd>Z</kbd>/<kbd>X</kbd> upgrade, <kbd>Tab</kbd> targeting, <kbd>Del</kbd> sell. Click the keep to upgrade it and your hero.</li>' +
       '<li><kbd>Space</kbd> start night · <kbd>F</kbd> speed · <kbd>P</kbd> pause</li></ul>';
@@ -371,7 +372,7 @@
     const right = el('div');
     right.appendChild(el('h4', '', 'Know your enemy'));
     const foes = el('div', 'foes');
-    ['goblin', 'scout', 'orc', 'wyvern', 'shaman', 'wraith', 'ogre', 'demon', 'robot', 'dragon', 'lich', 'queen', 'krampus'].forEach(t => {
+    ['goblin', 'scout', 'orc', 'wyvern', 'shaman', 'wraith', 'ogre', 'demon', 'king', 'golem', 'griffin', 'phantom', 'troll', 'robot', 'dragon', 'lich', 'queen', 'krampus'].forEach(t => {
       const def = TD.ENEMIES[t], f = el('div', 'foe');
       f.appendChild(icon(x => { x.translate(17, 17); const k = Math.min(1, 11 / def.r); x.scale(k, k); TD.drawEnemy(x, t, def.r, 0); }, 34));
       f.appendChild(el('div', '', '<b>' + def.name + '</b> <span>— ' + def.tip + '</span>'));
