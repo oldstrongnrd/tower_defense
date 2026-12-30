@@ -36,6 +36,7 @@ tier 3. Each tower can target First / Last / Strong / Close.
 | Catapult | Map-wide siege, ground only | Firebrand (burning ground) · Siege (range, cluster shots) |
 | Earth Shaker | Smashes the ground, hitting everything around him; short reach, ground only | Titan (aftershock, knock-back) · Tremor (reach, slow, stun) |
 | Blacksmith | Does not fight; strengthens towers and the hero inside his circle | Weaponsmith (tower attack, wider circle, speed) · Armourer (hero health, attack, protection) |
+| Sky Ship | An airship that flies after enemies and bombs them; hits flyers, can hang over a road | Bombardier (bigger bombs, fire, carpet bombing) · Captain (speed, sees cloaked, a fleet of three) |
 | Farm | Gold every dawn | Harvest (more income) · Treasury (interest on savings) |
 
 ### Enemies
@@ -63,6 +64,13 @@ the hero gets +10 health, but only while they are inside it. A small hammer mark
 helping. Towers that fire several shots at once share the bonus between the shots, as do a Builder's
 turrets. Two blacksmiths do not add up (the best bonus counts), the keep is not affected, and he
 stops helping while Krampus has him frozen.
+
+### The Sky Ship
+The tenth building (key `0`) is a flying tower. It hovers at its mooring until enemies enter its
+circle, then sails out, keeps above them and drops bombs on ground and flying enemies alike. It is the
+only tower that can be placed over a road, and it hangs too high for Krampus to freeze. The hero's
+aura and the Blacksmith help it when its mooring is inside their circle, and a fleet or a carpet of
+bombs shares the Blacksmith's bonus.
 
 ### Realms
 Shepherd's Lane (one road) → Greenfield (one road, a second opens halfway) →
@@ -92,7 +100,7 @@ browser. The numbers are in `TD.DIFFS` in `js/data.js`.
 
 | Key | Action |
 | --- | --- |
-| `1`–`9` | Pick a building (click to place, `Shift` to keep placing) |
+| `1`–`9`, `0` | Pick a building (click to place, `Shift` to keep placing) |
 | `Z` / `X` | Upgrade selected tower, path 1 / path 2 |
 | `Tab` | Cycle targeting |
 | `Del` | Sell |
