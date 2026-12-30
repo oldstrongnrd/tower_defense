@@ -219,6 +219,51 @@
     }
   }
 
+  // A Sky Ship with its keel at the origin, facing +x: striped balloon, wooden hull, spinning propeller.
+  function drawSky(c, A, B, time) {
+    const cloth = A >= 3 ? '#c93a3a' : B >= 3 ? '#3b5fa8' : '#e08a3c', light = '#f6e7c4';
+    c.strokeStyle = '#5c3d24'; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(-15, -11); c.lineTo(-18, -30); c.moveTo(-5, -11); c.lineTo(-6, -26); c.moveTo(6, -11); c.lineTo(7, -26); c.moveTo(16, -12); c.lineTo(19, -30); c.stroke();
+    // balloon
+    poly(c, [-24, -36, -36, -46, -33, -35, -36, -26], shade(cloth, -0.15));
+    ell(c, 0, -36, 28, 15, cloth);
+    c.save(); c.beginPath(); c.ellipse(0, -36, 28, 15, 0, 0, TAU); c.clip();
+    ell(c, 0, -36, 17, 15, light); ell(c, 0, -36, 8, 15, cloth); ell(c, 0, -25, 30, 8, 'rgba(0,0,0,0.13)'); ell(c, -4, -45, 16, 3.5, 'rgba(255,255,255,0.3)');
+    c.restore();
+    // propeller
+    c.save(); c.translate(-23, -7); rr(c, 0, -1.5, 6, 3, 1, '#5a5f6b'); c.scale(1, Math.cos(time * 22)); rr(c, -1.5, -9, 3, 18, 1.5, '#d7dbe2'); c.restore();
+    // hull
+    poly(c, [-19, -13, 26, -14, 17, -2, 11, 0, -11, 0, -17, -4], '#8a5a34'); poly(c, [-19, -13, 26, -14, 23, -10, -18.5, -9], '#b07a45');
+    if (B >= 1) poly(c, [-16, -4, -28, 3, -12, 0], light); // steering sail
+    for (let i = 0; i < 3; i++) circle(c, -8 + i * 8, -5.5, 2, '#ffe28a');
+    rr(c, -5, -1, 10, 3, 1, A >= 2 ? '#ff8a3c' : '#3a3a48');
+    // captain, with a lookout in later ships
+    rr(c, 8, -20, 6, 8, 2, '#3b5fa8'); circle(c, 11, -22, 3.4, '#f1c9a5'); rr(c, 6.5, -26, 9, 3, 1, '#23232c');
+    if (B >= 2) { rr(c, -10, -19, 6, 7, 2, '#4f9d4f'); circle(c, -7, -21, 3.2, '#f1c9a5'); rr(c, -5, -22, 8, 2, 1, '#f2c14e'); }
+    if (A >= 1) { circle(c, -1, -14, 3, '#2a2938'); circle(c, 3.5, -14, 3, '#2a2938'); }
+  }
+  // Where the ship belongs, shown on the ground while it is away.
+  function drawMooring(c, t) {
+    const away = Math.min(1, Math.hypot(t.ships[0].x - t.x, t.ships[0].y - t.y) / 40);
+    for (const u of t.ships) shadow(c, u.x, u.y + 6, u === t.ships[0] ? 24 : 17);
+    if (away < 0.1) return;
+    c.save(); c.globalAlpha = away * 0.8; c.translate(t.x, t.y); c.strokeStyle = '#f6e7c4'; c.lineWidth = 2.5; c.lineCap = 'round';
+    c.setLineDash([5, 6]); c.beginPath(); c.ellipse(0, 4, 24, 12, 0, 0, TAU); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.arc(0, -5, 2.5, 0, TAU); c.moveTo(0, -2); c.lineTo(0, 9); c.moveTo(-4, 1); c.lineTo(4, 1); c.moveTo(-6, 5); c.quadraticCurveTo(-4, 10, 0, 9); c.quadraticCurveTo(4, 10, 6, 5); c.stroke();
+    c.restore();
+  }
+  function drawShips(c, t) {
+    t.ships.forEach((u, i) => {
+      const y = u.y - TD.SKY_ALT + Math.sin(G.time * 2.2 + i * 2 + t.x) * 3, k = i ? 0.72 : 1, pop = Math.min(1, (G.time - t.born) * 6);
+      c.save(); c.translate(u.x, y); c.rotate(Math.max(-0.12, Math.min(0.12, u.vx * 0.0012))); c.scale(k * pop * u.face, k * pop); drawSky(c, t.tiers[0], t.tiers[1], G.time + i); c.restore();
+      if (i) return;
+      for (let j = 0; j < t.tiers[0]; j++) circle(c, u.x - 6 - j * 6, y + 8, 2.3, '#ff7a59');
+      for (let j = 0; j < t.tiers[1]; j++) circle(c, u.x + 6 + j * 6, y + 8, 2.3, '#59c2ff');
+      if (t.buffed) poly(c, [u.x - 5, y - 58, u.x, y - 66, u.x + 5, y - 58], G.hero.rallyT > 0 ? '#ffd95a' : 'rgba(255,255,255,0.8)');
+      if (t.forge) forgeMark(c, u.x + (t.buffed ? 14 : 0), y - 62);
+    });
+  }
+
   TD.drawTower = function (c, type, x, y, ang, tiers, time, recoil, wind) {
     tiers = tiers || [0, 0]; ang = ang == null ? -0.6 : ang; recoil = Math.max(0, recoil || 0);
     const A = tiers[0], B = tiers[1], lvl = A + B;
@@ -272,6 +317,8 @@
       c.save(); c.translate(17, -22); c.rotate(-0.5 + Math.sin((time || 0) * 6) * 0.12 * recoil);
       rr(c, -2, -22, 4, 24, 1, '#5a5f6b'); rr(c, -2, -24, 20, 4, 1, '#6d7380'); rr(c, 15, -22, 1.5, 10, 0, '#333'); rr(c, 12, -13, 7, 5, 1, '#c9a24a'); c.restore();
       if (A >= 1) { c.save(); c.translate(-14, -30); c.rotate((time || 0) * (recoil > 0 ? 3 : 0.6)); for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); rr(c, -1.5, -8, 3, 6, 1, '#d7dbe2'); } circle(c, 0, 0, 5, '#b9bec6'); circle(c, 0, 0, 2, '#5a5f6b'); c.restore(); }
+    } else if (type === 'sky') {
+      c.save(); c.translate(2, -2); c.scale(0.86, 0.86); drawSky(c, A, B, time || 0); c.restore();
     } else if (type === 'smith') {
       drawSmith(c, A, B, time || 0);
     } else if (type === 'shaker') {
@@ -486,6 +533,11 @@
       circle(c, p.x, p.y - p.h, 7, p.s.fire ? '#ff8a3c' : '#8f8d86'); if (p.s.fire) circle(c, p.x, p.y - p.h, 4, '#ffe28a');
       return;
     }
+    if (p.kind === 'bomb') {
+      ell(c, p.x, p.y + 4, 5, 2.5, 'rgba(0,0,0,0.25)');
+      circle(c, p.x, p.y - p.h, p.s.splash > 50 ? 6.5 : 5, '#2a2938'); circle(c, p.x - 1.5, p.y - p.h - 2, 1.6, '#8b8f96'); circle(c, p.x, p.y - p.h - 7, 2.2, p.s.fire ? '#ff8a3c' : '#ffd95a');
+      return;
+    }
     c.save(); c.translate(p.x, p.y);
     if (p.kind === 'arrow') {
       c.rotate(p.free ? Math.atan2(p.vy, p.vx) : p.ang || 0);
@@ -611,7 +663,7 @@
     if (sel && sel.stats.range) ring(c, sel.x, sel.y, sel.stats.range, sel.stats.minRange, true);
     let ghost = null;
     if (G.placing && TD.mouse && TD.mouse.inside) {
-      const ok = TD.canPlace(TD.mouse.x, TD.mouse.y) && G.gold >= TD.costOf(G.placing);
+      const ok = TD.canPlace(TD.mouse.x, TD.mouse.y, G.placing) && G.gold >= TD.costOf(G.placing);
       ghost = { x: TD.mouse.x, y: TD.mouse.y, ok };
       const b = TD.TOWERS[G.placing].base;
       if (b.range) ring(c, ghost.x, ghost.y, b.range, b.minRange, ok);
@@ -631,6 +683,7 @@
       else if (o.t) {
         const t = o.t, pop = Math.min(1, (G.time - t.born) * 6);
         if (t === sel) { c.strokeStyle = '#ffd95a'; c.lineWidth = 3; c.beginPath(); c.ellipse(t.x, t.y + 6, 30, 14, 0, 0, TAU); c.stroke(); }
+        if (t.ships) { drawMooring(c, t); continue; } // the ships themselves are drawn above everyone
         if (pop < 1) { c.save(); c.translate(t.x, t.y); c.scale(1, pop); c.translate(-t.x, -t.y); }
         TD.drawTower(c, t.type, t.x, t.y, t.angle, t.tiers, G.time, t.recoil, t.wind > 0 ? Math.min(1, (t.wind / t.stats.windup) * 1.6) : 0);
         if (t.turrets) drawTurrets(c, t);
@@ -643,6 +696,7 @@
       else if (o.h) drawHero(c);
     }
     for (const e of G.enemies) if (e.flying) drawEnemy(c, e);
+    for (const t of G.towers) if (t.ships) drawShips(c, t);
     for (const p of G.projs) drawProj(c, p);
     for (const f of G.fx) drawFx(c, f);
 
@@ -655,7 +709,7 @@
       L.fillStyle = 'rgba(' + th.night + ',' + (0.42 * G.dark).toFixed(3) + ')'; L.fillRect(0, 0, light.width, light.height);
       L.globalCompositeOperation = 'destination-out';
       const hole = (x, y, r) => { const g = L.createRadialGradient(x / 4, y / 4, 0, x / 4, y / 4, r / 4); g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); L.fillStyle = g; L.beginPath(); L.arc(x / 4, y / 4, r / 4, 0, TAU); L.fill(); };
-      for (const t of G.towers) hole(t.x, t.y - 10, t.def.econ ? 70 : 105);
+      for (const t of G.towers) if (t.ships) t.ships.forEach(u => hole(u.x, u.y - 30, 105)); else hole(t.x, t.y - 10, t.def.econ ? 70 : 105);
       hole(G.castle.x, G.castle.y - 10, 210);
       if (G.hero.down <= 0) hole(G.hero.x, G.hero.y, 150);
       for (const f of G.fx) if (f.kind === 'boom') hole(f.x, f.y, f.r * 2);

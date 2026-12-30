@@ -178,8 +178,27 @@
         ] },
       ],
     },
+    // An airship. It has no footprint on the ground, so it may be moored anywhere, even over a road. range is
+    // how far from its mooring it may fly; fly is its speed in pixels per second. It drops bombs straight down.
+    sky: {
+      name: 'Sky Ship', cost: 200, key: '0',
+      desc: 'A flying tower! Sails out over enemies in its circle and drops bombs on them. Hits flyers. Can be placed over a road, and Krampus cannot freeze it.',
+      base: { dmg: 28, range: 165, rate: 1.2, type: 'explosive', air: true, splash: 44, fly: 120, bombs: 1, ships: 1 },
+      paths: [
+        { name: 'Bombardier', ups: [
+          { name: 'Big Bombs', cost: 130, desc: '+14 damage, wider blast', fn: s => { s.dmg += 14; s.splash = 58; } },
+          { name: 'Fire Bombs', cost: 260, desc: 'Bombs set enemies ablaze and leave burning ground', fn: s => { s.burn = 10; s.burnT = 3; s.zone = 3; s.fire = true; } },
+          { name: 'Carpet Bomber', cost: 720, desc: 'Drops 3 bombs along the road at once, 60 damage each', fn: s => { s.bombs = 3; s.dmg = 60; } },
+        ] },
+        { name: 'Captain', ups: [
+          { name: 'Swift Sails', cost: 110, desc: 'Flies 50% faster and 45 further', fn: s => { s.fly *= 1.5; s.range += 45; } },
+          { name: "Crow's Nest", cost: 190, desc: 'Sees cloaked enemies, bombs 25% faster', fn: s => { s.detect = true; s.rate *= 0.75; } },
+          { name: 'Sky Fleet', cost: 640, desc: 'Two more ships join, each hunting its own target. +10 damage', fn: s => { s.ships = 3; s.dmg += 10; } },
+        ] },
+      ],
+    },
   };
-  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm', 'builder', 'shaker', 'smith'];
+  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm', 'builder', 'shaker', 'smith', 'sky'];
 
   // The castle is upgraded like a tower (both paths can be maxed).
   TD.CASTLE = {
