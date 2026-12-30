@@ -177,6 +177,48 @@
     c.restore();
   }
 
+  // The Blacksmith at his forge: a stone furnace behind, an anvil in front, and a hammer that keeps falling.
+  function drawSmith(c, A, B, time) {
+    const beat = (time * 1.1) % 1, lift = beat < 0.7 ? Math.sin((beat / 0.7) * Math.PI / 2) : 1 - (beat - 0.7) / 0.12, up = Math.max(0, lift);
+    const glow = 0.75 + Math.sin(time * 7) * 0.15, hot = A >= 3 ? '#8fe3ff' : '#ff9a3c';
+    // furnace and chimney
+    ell(c, 0, 6, 25, 10, '#6d675f');
+    rr(c, -21, -42 - A * 2, 10, 24 + A * 2, 2, '#6a6e78'); rr(c, -23, -45 - A * 2, 14, 5, 2, '#8b8f96');
+    for (let i = 0; i < 3; i++) { const k = (time * 0.4 + i / 3) % 1; c.globalAlpha = 0.35 * (1 - k); circle(c, -16 + Math.sin(k * 5 + i) * 4, -48 - A * 2 - k * 22, 3 + k * 5, '#cfcfcf'); } c.globalAlpha = 1;
+    rr(c, -24, -26, 26, 32, 5, '#7d828c'); rr(c, -24, -26, 26, 6, 3, '#9a9fa8');
+    c.beginPath(); c.arc(-11, -8, 8, Math.PI, 0); c.lineTo(-3, 3); c.lineTo(-19, 3); c.closePath(); c.fillStyle = '#2b1a14'; c.fill();
+    c.globalAlpha = glow; poly(c, [-18, 3, -16, -7, -12, -2, -10, -12, -7, -3, -5, -7, -4, 3], hot); c.globalAlpha = 1; poly(c, [-14, 3, -11, -5, -8, 3], '#ffe9a8');
+    // the smith: bald, bearded, leather apron
+    const skin = '#d19a6b';
+    rr(c, 1, -6, 5, 10, 2, '#3f4358'); rr(c, 8, -6, 5, 10, 2, '#3f4358');
+    rr(c, -1, -25, 16, 21, 5, B >= 1 ? '#9aa3b2' : '#b5493a'); rr(c, 2, -20, 11, 19, 3, B >= 3 ? '#c9a24a' : '#6b4325');
+    circle(c, 7, -31, 6.5, skin); ell(c, 8, -27, 5.5, 4.5, '#8a3d1c'); circle(c, 10, -32, 1.1, '#1d2233');
+    if (B >= 2) { c.beginPath(); c.arc(7, -32, 7, Math.PI, 0); c.fillStyle = B >= 3 ? '#f2c14e' : '#c3cad6'; c.fill(); }
+    // anvil with glowing metal
+    rr(c, 15, 1, 9, 6, 1, '#5c3d24'); poly(c, [11, -6, 28, -6, 24, -1, 22, 2, 17, 2, 15, -1], '#3d424d'); rr(c, 14, -8, 11, 2.5, 1, hot);
+    // hammer arm
+    c.save(); c.translate(12, -21); c.rotate(0.75 - up * 1.7);
+    c.strokeStyle = skin; c.lineWidth = 4.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(9, 0); c.stroke();
+    rr(c, 8, -1.2, 9, 2.6, 1, '#7a5330'); rr(c, 14, -4.5, 6, 9, 1.5, A >= 1 ? '#d7dbe2' : '#8b8f96'); c.restore();
+    if (beat > 0.8 && beat < 0.95) for (let i = 0; i < 5; i++) { const a = -0.4 - i * 0.55, d = (beat - 0.8) * 90; circle(c, 19 + Math.cos(a) * d, -9 + Math.sin(a) * d, 1.3, '#ffe28a'); }
+  }
+
+  // A small hammer over anyone a blacksmith is helping.
+  function forgeMark(c, x, y) {
+    c.save(); c.translate(x, y); c.rotate(0.5);
+    rr(c, -2.2, -4, 4.4, 14, 1.5, '#161a28'); rr(c, -7, -7, 14, 8, 2.5, '#161a28');
+    rr(c, -1.2, -3, 2.4, 12, 1, '#c98f4e'); rr(c, -6, -6, 12, 6, 2, '#ffb066'); c.restore();
+  }
+  // Each blacksmith's circle is always visible, so you can see where his help ends.
+  function drawForges(c) {
+    for (const t of G.towers) if (t.type === 'smith') {
+      const off = t.frozenT > 0;
+      c.save(); c.beginPath(); c.arc(t.x, t.y, t.stats.range, 0, TAU);
+      c.fillStyle = off ? 'rgba(191,230,255,0.05)' : 'rgba(255,150,60,0.08)'; c.fill();
+      c.setLineDash([4, 8]); c.lineDashOffset = -G.time * 8; c.lineWidth = 2; c.strokeStyle = off ? 'rgba(191,230,255,0.5)' : 'rgba(255,176,102,0.65)'; c.stroke(); c.restore();
+    }
+  }
+
   TD.drawTower = function (c, type, x, y, ang, tiers, time, recoil, wind) {
     tiers = tiers || [0, 0]; ang = ang == null ? -0.6 : ang; recoil = Math.max(0, recoil || 0);
     const A = tiers[0], B = tiers[1], lvl = A + B;
@@ -230,6 +272,8 @@
       c.save(); c.translate(17, -22); c.rotate(-0.5 + Math.sin((time || 0) * 6) * 0.12 * recoil);
       rr(c, -2, -22, 4, 24, 1, '#5a5f6b'); rr(c, -2, -24, 20, 4, 1, '#6d7380'); rr(c, 15, -22, 1.5, 10, 0, '#333'); rr(c, 12, -13, 7, 5, 1, '#c9a24a'); c.restore();
       if (A >= 1) { c.save(); c.translate(-14, -30); c.rotate((time || 0) * (recoil > 0 ? 3 : 0.6)); for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); rr(c, -1.5, -8, 3, 6, 1, '#d7dbe2'); } circle(c, 0, 0, 5, '#b9bec6'); circle(c, 0, 0, 2, '#5a5f6b'); c.restore(); }
+    } else if (type === 'smith') {
+      drawSmith(c, A, B, time || 0);
     } else if (type === 'shaker') {
       c.save(); if (Math.cos(ang) < 0) c.scale(-1, 1);
       drawShaker(c, A, B, time || 0, wind || 0, wind ? 0 : Math.min(1, recoil)); c.restore();
@@ -420,6 +464,7 @@
       c.fillText('Hero returns in ' + Math.ceil(h.down), h.homeX, h.homeY - 4); c.globalAlpha = 1; return;
     }
     TD.drawHero(c, h.x, h.y, h.face, G.time, h.moving, h.swing, h.angle, G.map.theme === 'xmas');
+    if (h.forge) forgeMark(c, h.x, h.y - 62);
     const max = TD.heroMaxHp();
     if (h.hp < max) { rr(c, h.x - 19, h.y - 50, 38, 6, 3, 'rgba(0,0,0,0.6)'); rr(c, h.x - 18, h.y - 49, 36 * Math.max(0, h.hp / max), 4, 2, '#6ed36e'); }
   }
@@ -558,6 +603,7 @@
     for (const z of G.zones) { c.globalAlpha = Math.min(0.5, z.t * 0.4); ell(c, z.x, z.y, z.r, z.r * 0.8, '#ff8a3c'); c.globalAlpha = Math.min(0.6, z.t * 0.5); for (let i = 0; i < 5; i++) { const a = i * 1.3 + G.time * 2; poly(c, [z.x + Math.cos(a) * z.r * 0.5 - 5, z.y + Math.sin(a) * z.r * 0.4, z.x + Math.cos(a) * z.r * 0.5, z.y + Math.sin(a) * z.r * 0.4 - 16 - Math.sin(G.time * 10 + i) * 4, z.x + Math.cos(a) * z.r * 0.5 + 5, z.y + Math.sin(a) * z.r * 0.4], '#ffe28a'); } c.globalAlpha = 1; }
 
     for (const f of G.fx) if (f.kind === 'quake') drawQuake(c, f);
+    drawForges(c);
     drawAura(c);
 
     // range rings (selection / placement)
@@ -591,6 +637,7 @@
         if (pop < 1) c.restore();
         if (t.frozenT > 0) { c.globalAlpha = 0.6; rr(c, t.x - 24, t.y - 58, 48, 70, 10, '#bfe6ff'); c.globalAlpha = 0.9; poly(c, [t.x - 14, t.y - 50, t.x - 8, t.y - 30, t.x - 18, t.y - 34], '#fff'); c.globalAlpha = 1; }
         if (t.buffed) { poly(c, [t.x - 5, t.y - 62, t.x, t.y - 70, t.x + 5, t.y - 62], G.hero.rallyT > 0 ? '#ffd95a' : 'rgba(255,255,255,0.8)'); }
+        if (t.forge) forgeMark(c, t.x + (t.buffed ? 14 : 0), t.y - 66);
       } else if (o.e) drawEnemy(c, o.e);
       else if (o.k) { if (sel === G.castle) { c.strokeStyle = '#ffd95a'; c.lineWidth = 3; c.beginPath(); c.ellipse(G.castle.x, G.castle.y + 28, 74, 26, 0, 0, TAU); c.stroke(); } drawCastle(c); }
       else if (o.h) drawHero(c);

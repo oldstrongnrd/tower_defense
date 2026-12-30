@@ -120,9 +120,42 @@
     t.stats = s;
   }
 
-  function heroMaxHp() { return TD.HERO.hp + G.castle.stats.heroHp + (G.perk === 'veteran' ? 60 : 0); }
-  function heroDmg() { return TD.HERO.dmg * G.castle.stats.heroDmg * (G.perk === 'veteran' ? 1.5 : 1); }
+  function heroMaxHp() { return TD.HERO.hp + G.castle.stats.heroHp + (G.perk === 'veteran' ? 60 : 0) + (G.hero.forge ? G.hero.forge.heroHp : 0); }
+  function heroDmg() { return TD.HERO.dmg * G.castle.stats.heroDmg * (G.perk === 'veteran' ? 1.5 : 1) + (G.hero.forge ? G.hero.forge.heroAtk : 0); }
   TD.heroMaxHp = heroMaxHp;
+
+  // What the blacksmiths give someone standing at (x, y): the best of each bonus, or null outside every circle.
+  function forgeAt(x, y) {
+    let f = null;
+    for (const b of G.towers) {
+      if (b.type !== 'smith' || b.frozenT > 0 || Math.hypot(b.x - x, b.y - y) > b.stats.range) continue;
+      const s = b.stats;
+      f = f || { atk: 0, speed: 1, heroHp: 0, heroAtk: 0, guard: 0, mend: false };
+      for (const k of ['atk', 'speed', 'heroHp', 'heroAtk', 'guard']) f[k] = Math.max(f[k], s[k]);
+      f.mend = f.mend || s.mend;
+    }
+    return f;
+  }
+  // Everything that strengthens a tower where it stands: the hero's aura and a blacksmith.
+  function updBuffs(t) {
+    const h = G.hero;
+    t.buffed = !t.castle && h.down <= 0 && Math.hypot(t.x - h.x, t.y - h.y) < G.castle.stats.aura;
+    t.forge = t.castle ? null : forgeAt(t.x, t.y);
+  }
+  // shots: how many shots share the blacksmith's bonus
+  function power(t, dmg, shots) { return (dmg + (t.forge ? t.forge.atk / (shots || 1) : 0)) * (t.buffed ? 1 + G.castle.stats.auraBuff : 1); }
+  function tempo(t) { return (t.buffed && G.hero.rallyT > 0 ? 1.5 : 1) * (t.forge ? t.forge.speed : 1); }
+
+  // The hero walks in or out of a blacksmith's circle. Health keeps its proportion, so crossing the line
+  // back and forth cannot heal and leaving cannot kill.
+  function updHeroForge(h) {
+    const was = h.forge, before = heroMaxHp();
+    h.forge = forgeAt(h.x, h.y);
+    const after = heroMaxHp();
+    if (after !== before) h.hp *= after / before;
+    if (h.forge && !was) { floater(h.x, h.y - 52, '+' + h.forge.heroHp + ' health' + (h.forge.heroAtk ? ', +' + h.forge.heroAtk + ' attack' : ''), '#ffb066'); TD.sfx('forge'); }
+    else if (was && !h.forge) floater(h.x, h.y - 52, 'Blacksmith buff gone', '#d5cdb8', true);
+  }
 
   // ------------------------------------------------------------ lifecycle
   TD.startMap = function (idx, perk) {
@@ -421,7 +454,7 @@
     if (h.down <= 0) {
       const dh = Math.hypot(h.x - e.x, h.y - e.y);
       if (e.cloak) e.revealed = dh < G.castle.stats.aura || Math.hypot(G.castle.x - e.x, G.castle.y - e.y) < 170;
-      if (def.melee && dh < e.r + 34) { h.hp -= def.melee * dt; h.hurtT = 3; }
+      if (def.melee && dh < e.r + 34) { h.hp -= def.melee * dt * (h.forge ? 1 - h.forge.guard : 1); h.hurtT = 3; }
     } else if (e.cloak) e.revealed = Math.hypot(G.castle.x - e.x, G.castle.y - e.y) < 170;
   }
 
@@ -450,9 +483,10 @@
       h.y = Math.max(64, Math.min(H - 100, h.y + my * sp * dt));
       if (mx) h.face = mx > 0 ? 1 : -1;
     }
+    updHeroForge(h);
     h.hurtT -= dt;
     const max = heroMaxHp();
-    if (h.hurtT <= 0 && h.hp < max) h.hp = Math.min(max, h.hp + 12 * dt);
+    if ((h.hurtT <= 0 || (h.forge && h.forge.mend)) && h.hp < max) h.hp = Math.min(max, h.hp + 12 * dt);
     h.cd -= dt * (h.rallyT > 0 ? 1.6 : 1);
     if (h.cd <= 0) {
       const near = [];
@@ -523,12 +557,11 @@
         }
       }
     }
-    const h = G.hero;
-    t.buffed = h.down <= 0 && Math.hypot(t.x - h.x, t.y - h.y) < G.castle.stats.aura;
+    updBuffs(t);
     const ts = t.tstats || (t.tstats = {});
-    Object.assign(ts, { dmg: s.tDmg * (t.buffed ? 1 + G.castle.stats.auraBuff : 1), range: s.tRange, rate: s.tRate, ap: s.tAp, splash: s.tSplash, type: s.tSplash ? 'explosive' : 'phys', air: true, pierce: 1 });
+    Object.assign(ts, { dmg: power(t, s.tDmg, s.turrets), range: s.tRange, rate: s.tRate, ap: s.tAp, splash: s.tSplash, type: s.tSplash ? 'explosive' : 'phys', air: true, pierce: 1 });
     for (const u of t.turrets) {
-      u.cd -= dt * (t.buffed && h.rallyT > 0 ? 1.5 : 1);
+      u.cd -= dt * tempo(t);
       if (u.cd > 0) continue;
       u.mode = t.mode;
       const e = pickTargets(u, ts, 1)[0];
@@ -541,7 +574,7 @@
   // Earth Shaker: raise a fist when an enemy comes close, then smash the ground for everything in range.
   function quake(t, mul) {
     const s = t.stats;
-    splash(t.x, t.y, s.range, s.dmg * mul * (t.buffed ? 1 + G.castle.stats.auraBuff : 1), { s, src: t });
+    splash(t.x, t.y, s.range, power(t, s.dmg) * mul, { s, src: t });
     for (const e of G.enemies) {
       if (!e.alive || e.flying || Math.hypot(e.x - t.x, e.y - t.y) > s.range + e.r) continue;
       e.hopT = 0.3;
@@ -552,11 +585,11 @@
     TD.sfx('smash');
   }
   function updShaker(t, dt) {
-    const s = t.stats, h = G.hero;
+    const s = t.stats;
     if (t.frozenT > 0) { t.frozenT -= dt; return; }
-    t.buffed = h.down <= 0 && Math.hypot(t.x - h.x, t.y - h.y) < G.castle.stats.aura;
+    updBuffs(t);
     if (t.afterT > 0) { t.afterT -= dt; if (t.afterT <= 0) quake(t, s.after || 0); }
-    t.cd -= dt * (t.buffed && h.rallyT > 0 ? 1.5 : 1);
+    t.cd -= dt * tempo(t);
     if (t.wind > 0) { // fist in the air: it always comes down
       t.wind += dt;
       if (t.wind < s.windup) return;
@@ -579,11 +612,11 @@
     if (t.recoil > 0) t.recoil -= dt * 5;
     if (t.type === 'builder') return updBuilder(t, dt);
     if (t.type === 'shaker') return updShaker(t, dt);
+    if (t.type === 'smith') { if (t.frozenT > 0) t.frozenT -= dt; return; }
     if (t.def.econ || !s.dmg) return;
     if (t.frozenT > 0) { t.frozenT -= dt; return; }
-    const h = G.hero;
-    t.buffed = !t.castle && h.down <= 0 && Math.hypot(t.x - h.x, t.y - h.y) < G.castle.stats.aura;
-    t.cd -= dt * (t.buffed && h.rallyT > 0 ? 1.5 : 1);
+    updBuffs(t);
+    t.cd -= dt * tempo(t);
     if (t.cd > 0) return;
     const n = s.proj === 'arrow' || s.proj === 'shuriken' ? s.shots || 1 : 1;
     const targets = pickTargets(t, s, n);
@@ -591,7 +624,7 @@
     t.cd = s.rate; t.recoil = 1;
     const e0 = targets[0];
     t.angle = Math.atan2(e0.y - t.y, e0.x - t.x);
-    const dmg = s.dmg * (t.buffed ? 1 + G.castle.stats.auraBuff : 1);
+    const dmg = power(t, s.dmg, n);
     const oy = t.castle ? -40 : -18;
     if (s.proj === 'arrow' || s.proj === 'shuriken') {
       for (let i = 0; i < n; i++) {

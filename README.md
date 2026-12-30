@@ -35,6 +35,7 @@ tier 3. Each tower can target First / Last / Strong / Close.
 | Crystal Cannon | Explosive, shatters armour, ground only | Shatter (stun, nova) · Battery (fire rate, anti-air) |
 | Catapult | Map-wide siege, ground only | Firebrand (burning ground) · Siege (range, cluster shots) |
 | Earth Shaker | Smashes the ground, hitting everything around him; short reach, ground only | Titan (aftershock, knock-back) · Tremor (reach, slow, stun) |
+| Blacksmith | Does not fight; strengthens towers and the hero inside his circle | Weaponsmith (tower attack, wider circle, speed) · Armourer (hero health, attack, protection) |
 | Farm | Gold every dawn | Harvest (more income) · Treasury (interest on savings) |
 
 ### Enemies
@@ -55,6 +56,13 @@ The eighth building (key `8`) is a strongman who punches the earth when enemies 
 near. Every ground enemy inside his range is hit at once, armoured and cloaked ones
 included, so he is best on a bend or where roads meet. He has no targeting modes. The
 Titan path hits harder; the Tremor path reaches further, slows and finally stuns.
+
+### The Blacksmith
+The ninth building (key `9`) was Sawyer's idea. Towers inside his orange circle get +10 attack and
+the hero gets +10 health, but only while they are inside it. A small hammer marks everyone he is
+helping. Towers that fire several shots at once share the bonus between the shots, as do a Builder's
+turrets. Two blacksmiths do not add up (the best bonus counts), the keep is not affected, and he
+stops helping while Krampus has him frozen.
 
 ### Realms
 Shepherd's Lane (one road) → Greenfield (one road, a second opens halfway) →
@@ -84,7 +92,7 @@ browser. The numbers are in `TD.DIFFS` in `js/data.js`.
 
 | Key | Action |
 | --- | --- |
-| `1`–`8` | Pick a building (click to place, `Shift` to keep placing) |
+| `1`–`9` | Pick a building (click to place, `Shift` to keep placing) |
 | `Z` / `X` | Upgrade selected tower, path 1 / path 2 |
 | `Tab` | Cycle targeting |
 | `Del` | Sell |

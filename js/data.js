@@ -158,8 +158,28 @@
         ] },
       ],
     },
+    // Does not fight. Towers and the hero are stronger while they stand inside his range, and only then.
+    // atk: flat damage per attack (towers that fire several shots at once share it between the shots);
+    // speed: attack rate multiplier; hero*: what the hero gets. Several smiths do not add up: the best counts.
+    smith: {
+      name: 'Blacksmith', cost: 240, key: '9', noAim: true,
+      desc: 'Does not fight. Towers inside his circle get +10 attack and your hero gets +10 health. Step outside and it wears off. Two blacksmiths do not add up.',
+      base: { dmg: 0, range: 110, atk: 10, speed: 1, heroHp: 10, heroAtk: 0, guard: 0, mend: false },
+      paths: [
+        { name: 'Weaponsmith', ups: [
+          { name: 'Sharp Steel', cost: 180, desc: 'Towers get +13 attack', fn: s => { s.atk = 13; } },
+          { name: 'Big Bellows', cost: 380, desc: 'Towers get +16 attack, and the circle is wider (+30)', fn: s => { s.atk = 16; s.range += 30; } },
+          { name: 'Master Forge', cost: 900, desc: 'Towers get +20 attack and fire 10% faster', fn: s => { s.atk = 20; s.speed = 1.1; } },
+        ] },
+        { name: 'Armourer', ups: [
+          { name: 'Chainmail', cost: 80, desc: 'Hero gets +50 health', fn: s => { s.heroHp = 50; } },
+          { name: "Hero's Blade", cost: 190, desc: 'Hero also gets +10 attack', fn: s => { s.heroAtk = 10; } },
+          { name: 'Dragon Plate', cost: 480, desc: 'Hero gets +120 health and +25 attack, takes 40% less damage and heals even while fighting', fn: s => { s.heroHp = 120; s.heroAtk = 25; s.guard = 0.4; s.mend = true; } },
+        ] },
+      ],
+    },
   };
-  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm', 'builder', 'shaker'];
+  TD.BUILD_ORDER = ['archer', 'wizard', 'ninja', 'cannon', 'catapult', 'farm', 'builder', 'shaker', 'smith'];
 
   // The castle is upgraded like a tower (both paths can be maxed).
   TD.CASTLE = {

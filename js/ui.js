@@ -93,6 +93,13 @@
   const cache = {};
   function set(id, v) { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; return true; } return false; }
 
+  function smithText(t) {
+    const s = t.stats, near = o => Math.hypot(o.x - t.x, o.y - t.y) <= s.range;
+    const n = G.towers.filter(o => o !== t && o.type !== 'smith' && !o.def.econ && near(o)).length;
+    if (t.frozenT > 0) return 'Frozen: no buffs until he thaws';
+    return n + (n === 1 ? ' tower' : ' towers') + ' with +' + s.atk + ' attack · hero ' + (G.hero.down <= 0 && near(G.hero) ? 'is inside' : 'is outside') + ' (+' + s.heroHp + ' health' + (s.heroAtk ? ', +' + s.heroAtk + ' attack' : '') + ')';
+  }
+
   function sync() {
     const playing = G.phase === 'day' || G.phase === 'night';
     stage.classList.toggle('playing', playing);
@@ -128,7 +135,8 @@
       if (ps) {
         const txt = t.def.econ ? 'Pays ' + t.stats.income + ' gold each dawn' + (t.stats.interest ? ' + ' + Math.round(t.stats.interest * 100) + '% interest' : '')
           : t.castle ? 'Health ' + Math.max(0, G.lives) + ' / ' + G.maxLives + (t.stats.dmg ? ' · ' + Math.round(t.dealt) + ' damage' : '') + ' · Hero ' + Math.round(h.dealt) + ' damage'
-          : (t.turrets ? t.turrets.length + ' / ' + t.stats.turrets + ' turrets' + (t.site ? ' (building)' : t.turrets.length < t.stats.turrets ? ' (no room)' : '') + ' · ' : '') + Math.round(t.dealt) + ' damage · ' + t.kills + ' kills' + (t.buffed ? ' · hero buff' : '');
+          : t.type === 'smith' ? smithText(t)
+          : (t.turrets ? t.turrets.length + ' / ' + t.stats.turrets + ' turrets' + (t.site ? ' (building)' : t.turrets.length < t.stats.turrets ? ' (no room)' : '') + ' · ' : '') + Math.round(t.dealt) + ' damage · ' + t.kills + ' kills' + (t.buffed ? ' · hero buff' : '') + (t.forge ? ' · +' + t.forge.atk + ' attack from Blacksmith' : '');
         if (ps.textContent !== txt) ps.textContent = txt;
       }
       panel.querySelectorAll('.up[data-cost]').forEach(b => b.classList.toggle('poor', G.gold < +b.dataset.cost));
@@ -344,6 +352,7 @@
       '<li><kbd>Q</kbd> Rally: buffed towers fire 50% faster for 6 seconds.</li></ul>' +
       '<h4>Towers</h4><ul><li><kbd>1</kbd>–<kbd>' + TD.BUILD_ORDER.length + '</kbd> pick a building, click to place (<kbd>Shift</kbd>: several).</li>' +
       '<li>The Builder raises small turrets on nearby open ground.</li>' +
+      '<li>The Blacksmith makes towers and your hero stronger while they are inside his circle.</li>' +
       '<li>Click a tower to upgrade. Each has two paths — only one can reach tier 3.</li>' +
       '<li><kbd>Z</kbd>/<kbd>X</kbd> upgrade, <kbd>Tab</kbd> targeting, <kbd>Del</kbd> sell. Click the keep to upgrade it and your hero.</li>' +
       '<li><kbd>Space</kbd> start night · <kbd>F</kbd> speed · <kbd>P</kbd> pause</li></ul>';
