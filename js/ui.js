@@ -125,7 +125,8 @@
     $('heroHp').style.width = (h.down > 0 ? 0 : Math.max(0, (h.hp / TD.heroMaxHp()) * 100)) + '%';
     const rb = $('rallyBtn');
     rb.disabled = h.down > 0 || h.rallyCd > 0;
-    $('rallyCd').style.width = h.rallyCd > 0 ? (1 - h.rallyCd / G.castle.stats.rallyCd) * 100 + '%' : '0';
+    if (set('heroName', h.def.name) | set('specialName', h.def.special.name)) rb.title = h.def.special.name + ': ' + h.def.special.desc;
+    $('rallyCd').style.width = h.rallyCd > 0 ? (1 - h.rallyCd / TD.heroCd()) * 100 + '%' : '0';
     $('paused').hidden = !G.paused;
     $('pauseBtn').classList.toggle('on', !!G.paused);
     if (G.uiDirty || panelFor !== G.selected) { renderPanel(); G.uiDirty = false; }
@@ -295,11 +296,23 @@
     while (picks.length < 3) picks.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
     const s = el('div', 'sheet');
     s.appendChild(el('h2', '', map.name));
-    s.appendChild(el('p', '', 'Choose one boon to carry into this realm.'));
+    s.appendChild(el('p', '', 'Choose your hero, then pick a boon to begin.'));
+    const heroes = el('div', 'heroes');
+    let chosen = TD.HEROES[TD.save.hero] ? TD.save.hero : 'knight';
+    Object.keys(TD.HEROES).forEach(k => {
+      const d = TD.HEROES[k], b = el('button', 'hero-card' + (k === chosen ? ' on' : ''));
+      b.appendChild(icon(x => { x.translate(58, 68); x.scale(1.22, 1.22); TD.drawHero(x, 0, 0, 1, 0, false, 0, 0, map.theme === 'xmas', k); }, 120, 90));
+      b.appendChild(el('b', '', d.name));
+      b.appendChild(el('span', '', d.desc));
+      b.appendChild(el('small', '', '<em>' + d.special.name + '</em> ' + d.special.desc));
+      b.onclick = () => { chosen = TD.save.hero = k; TD.persist(); TD.sfx('click'); heroes.querySelectorAll('.hero-card').forEach(o => o.classList.toggle('on', o === b)); };
+      heroes.appendChild(b);
+    });
+    s.appendChild(heroes);
     const row = el('div', 'perks');
     picks.forEach(p => {
       const b = el('button', 'perk', '<b>' + p.name + '</b><span>' + p.desc + '</span>');
-      b.onclick = () => { hideOverlay(); TD.startMap(idx, p.id); TD.sfx('upgrade'); if (!TD.save.seenHelp) { TD.save.seenHelp = true; TD.persist(); showHelp(); } };
+      b.onclick = () => { hideOverlay(); TD.startMap(idx, p.id, chosen); TD.sfx('upgrade'); if (!TD.save.seenHelp) { TD.save.seenHelp = true; TD.persist(); showHelp(); } };
       row.appendChild(b);
     });
     s.appendChild(row);
@@ -347,9 +360,9 @@
       '<li><b>Night:</b> enemies march on your keep. Survive every night to win the realm.</li>' +
       '<li><b>Watch every side:</b> tonight\'s roads are marked in red by day. Most realms open one more road halfway through. Flyers ignore roads and follow the purple flight lines.</li>' +
       '<li><b>Dawn:</b> collect a bounty and farm income. Your game is saved.</li></ul>' +
-      '<h4>Your hero</h4><ul><li>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the ground.</li>' +
+      '<h4>Your hero</h4><ul><li>Pick one of ' + Object.keys(TD.HEROES).length + ' heroes before each realm. Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the ground.</li>' +
       '<li>The hero fights anything nearby, reveals cloaked enemies and buffs towers inside the aura.</li>' +
-      '<li><kbd>Q</kbd> Rally: buffed towers fire 50% faster for 6 seconds.</li></ul>' +
+      '<li><kbd>Q</kbd> uses their special move, such as Rally or Blizzard.</li></ul>' +
       '<h4>Towers</h4><ul><li><kbd>1</kbd>–<kbd>' + TD.BUILD_ORDER.length + '</kbd> pick a building, click to place (<kbd>Shift</kbd>: several).</li>' +
       '<li>The Builder raises small turrets on nearby open ground.</li>' +
       '<li>The Blacksmith makes towers and your hero stronger while they are inside his circle.</li>' +

@@ -29,7 +29,7 @@
       at: Date.now(), diff: G.diffKey, perk: G.perk, night: G.night, gold: G.gold, lives: G.lives, maxLives: G.maxLives,
       kills: G.kills, raidsWon: G.raidsWon, prevBest: G.prevBest,
       castle: { tiers: G.castle.tiers, dealt: G.castle.dealt, kills: G.castle.kills, spent: G.castle.spent },
-      hero: { x: G.hero.x, y: G.hero.y, dealt: G.hero.dealt, kills: G.hero.kills },
+      hero: { kind: G.hero.kind, x: G.hero.x, y: G.hero.y, dealt: G.hero.dealt, kills: G.hero.kills },
       towers: G.towers.map(t => ({ type: t.type, x: t.x, y: t.y, tiers: t.tiers, mode: t.mode, dealt: t.dealt, kills: t.kills, spent: t.spent, turrets: t.turrets && t.turrets.map(spot) })),
     };
     storeRuns();
@@ -41,7 +41,7 @@
     if (!r) return false;
     try {
       if (TD.DIFFS[r.diff]) TD.save.diff = r.diff; // waves and records follow the difficulty it was started on
-      TD.startMap(idx, r.perk);
+      TD.startMap(idx, r.perk, r.hero.kind || 'knight'); // games saved before there was a choice had the Knight
       Object.assign(G, { night: r.night, gold: r.gold, lives: r.lives, maxLives: r.maxLives, kills: r.kills, raidsWon: r.raidsWon, prevBest: r.prevBest || 0 });
       Object.assign(G.castle, r.castle, { tiers: r.castle.tiers.slice() });
       calcStats(G.castle);
@@ -53,7 +53,8 @@
         calcStats(t);
         G.towers.push(t);
       });
-      Object.assign(G.hero, r.hero, { hp: heroMaxHp() });
+      Object.assign(G.hero, r.hero, { kind: G.hero.kind });
+      G.hero.hp = heroMaxHp();
       G.next = TD.genWave(G.map, G.night + 1);
       setBanner('Day ' + (G.night + 1), 'Welcome back  ·  ' + TD.threatText(G.next));
       G.uiDirty = true;
@@ -120,9 +121,12 @@
     t.stats = s;
   }
 
-  function heroMaxHp() { return TD.HERO.hp + G.castle.stats.heroHp + (G.perk === 'veteran' ? 60 : 0) + (G.hero.forge ? G.hero.forge.heroHp : 0); }
-  function heroDmg() { return TD.HERO.dmg * G.castle.stats.heroDmg * (G.perk === 'veteran' ? 1.5 : 1) + (G.hero.forge ? G.hero.forge.heroAtk : 0); }
+  function heroMaxHp() { return G.hero.def.hp + G.castle.stats.heroHp + (G.perk === 'veteran' ? 60 : 0) + (G.hero.forge ? G.hero.forge.heroHp : 0); }
+  function heroMul() { return G.castle.stats.heroDmg * (G.perk === 'veteran' ? 1.5 : 1); }
+  function heroDmg() { return G.hero.def.dmg * heroMul() + (G.hero.forge ? G.hero.forge.heroAtk : 0); }
   TD.heroMaxHp = heroMaxHp;
+  // Living Legend halves the Keep's rallyCd from 30 to 15, and every hero's special follows it.
+  TD.heroCd = () => G.hero.def.special.cd * (G.castle.stats.rallyCd / TD.CASTLE.base.rallyCd);
 
   // What the blacksmiths give someone standing at (x, y): the best of each bonus, or null outside every circle.
   function forgeAt(x, y) {
@@ -158,7 +162,7 @@
   }
 
   // ------------------------------------------------------------ lifecycle
-  TD.startMap = function (idx, perk) {
+  TD.startMap = function (idx, perk, heroKind) {
     const map = TD.MAPS[idx];
     Object.assign(G, {
       mapIdx: idx, map, perk: perk || null,
@@ -178,7 +182,8 @@
     G.maxLives = Math.round(map.lives * G.diff.lives) + (perk === 'walls' ? 8 : 0);
     G.lives = G.maxLives;
     const hx = Math.max(60, map.castle.x - 95), hy = map.castle.y + 10;
-    G.hero = { hero: true, x: hx, y: hy, homeX: hx, homeY: hy, tx: null, ty: null, hp: 1, cd: 0, down: 0, face: 1, swing: 0, angle: 0, rallyT: 0, rallyCd: 0, hurtT: 0, dealt: 0, kills: 0, moving: false };
+    const kind = [heroKind, TD.save.hero, 'knight'].find(k => Object.hasOwn(TD.HEROES, k || ''));
+    G.hero = { hero: true, kind, def: TD.HEROES[kind], stormT: 0, rageT: 0, x: hx, y: hy, homeX: hx, homeY: hy, tx: null, ty: null, hp: 1, cd: 0, down: 0, face: 1, swing: 0, angle: 0, rallyT: 0, rallyCd: 0, hurtT: 0, dealt: 0, kills: 0, moving: false };
     G.hero.hp = heroMaxHp();
     G.next = TD.genWave(map, 1);
     setBanner('Day 1', 'Build your defences  ·  ' + TD.threatText(G.next));
@@ -334,9 +339,39 @@
     const h = G.hero;
     if (G.phase !== 'night' && G.phase !== 'day') return;
     if (h.down > 0 || h.rallyCd > 0) { TD.sfx('deny'); return; }
-    h.rallyT = 6; h.rallyCd = G.castle.stats.rallyCd;
-    fx({ kind: 'ring', x: h.x, y: h.y, r: G.castle.stats.aura, life: 0.6, color: '#ffd95a' });
-    TD.sfx('rally');
+    const sp = h.def.special;
+    h.rallyCd = TD.heroCd();
+    if (h.kind === 'knight') {
+      h.rallyT = sp.dur;
+      fx({ kind: 'ring', x: h.x, y: h.y, r: G.castle.stats.aura, life: 0.6, color: '#ffd95a' });
+      TD.sfx('rally');
+    } else if (h.kind === 'ranger') {
+      h.stormT = sp.dur; h.stormTick = 0;
+      TD.sfx('rally');
+    } else if (h.kind === 'frost') {
+      splash(h.x, h.y, sp.r, heroDmg() * 1.5, { src: h, s: { type: 'magic', air: true, stun: sp.stun, slow: 0.5, slowT: sp.stun + 1.5 } });
+      fx({ kind: 'boom', x: h.x, y: h.y, r: sp.r, life: 0.6, color: '#bfe6ff' });
+      for (let i = 0; i < 30; i++) spark(h.x, h.y - 10, '#e8f6ff', 330);
+      TD.sfx('blizzard');
+    } else if (h.kind === 'viking') {
+      h.rageT = sp.dur;
+      fx({ kind: 'ring', x: h.x, y: h.y, r: 80, life: 0.5, color: '#ff5a3c' });
+      TD.sfx('roar');
+    } else if (h.kind === 'dragon') {
+      // Three patches of burning ground in a line, aimed where they catch the most enemies (straight ahead if there are none).
+      const patches = a => [55, 125, 195].map(d => ({ x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d }));
+      const foes = heroTargets(h, 240).filter(e => !e.flying);
+      let a = h.face > 0 ? 0 : Math.PI, most = 0;
+      for (const e of foes) {
+        const b = Math.atan2(e.y - h.y, e.x - h.x), spots = patches(b);
+        const n = foes.filter(o => spots.some(q => Math.hypot(o.x - q.x, o.y - q.y) < 42 + o.r)).length;
+        if (n > most) { most = n; a = b; }
+      }
+      h.face = Math.cos(a) >= 0 ? 1 : -1;
+      patches(a).forEach(q => G.zones.push({ x: q.x, y: q.y, r: 42, t: sp.dur, dps: sp.dps * heroMul(), src: h }));
+      fx({ kind: 'breath', x: h.x, y: h.y - 16, a, r: 230, life: 0.45 });
+      TD.sfx('roar');
+    }
   };
 
   // --------------------------------------------------------------- effects
@@ -454,15 +489,48 @@
     if (h.down <= 0) {
       const dh = Math.hypot(h.x - e.x, h.y - e.y);
       if (e.cloak) e.revealed = dh < G.castle.stats.aura || Math.hypot(G.castle.x - e.x, G.castle.y - e.y) < 170;
-      if (def.melee && dh < e.r + 34) { h.hp -= def.melee * dt * (h.forge ? 1 - h.forge.guard : 1); h.hurtT = 3; }
+      if (def.melee && dh < e.r + 34) { h.hp -= def.melee * dt * (h.forge ? 1 - h.forge.guard : 1) * (h.rageT > 0 ? 0.5 : 1); h.hurtT = 3; }
     } else if (e.cloak) e.revealed = Math.hypot(G.castle.x - e.x, G.castle.y - e.y) < 170;
   }
 
   // ------------------------------------------------------------------ hero
+  // Enemies the hero can reach from where they stand, nearest first.
+  function heroTargets(h, range) {
+    const near = [];
+    for (const e of G.enemies) {
+      if (!e.alive || (e.cloak && !e.revealed)) continue;
+      const d = Math.hypot(e.x - h.x, e.y - h.y);
+      if (d < range + e.r) near.push([d, e]);
+    }
+    return near.sort((a, b) => a[0] - b[0]).map(n => n[1]);
+  }
+
+  function heroAttack(h, targets) {
+    const d = h.def, dmg = heroDmg(), e = targets[0], n = d.hits[G.castle.stats.sweep > TD.CASTLE.base.sweep ? 1 : 0];
+    if (d.attack === 'melee') {
+      targets.slice(0, n).forEach(o => hurt(o, dmg, 'phys', h, 0.5));
+      TD.sfx('slash');
+    } else if (d.attack === 'arrow') {
+      const s = { type: 'phys', ap: 0.5, air: true, detect: true };
+      targets.slice(0, n).forEach(o => G.projs.push({ kind: 'arrow', x: h.x, y: h.y - 20, tgt: o, tx: o.x, ty: o.y, speed: 700, src: h, dmg, s, left: 1, rot: 0 }));
+      TD.sfx('arrow');
+    } else if (d.attack === 'frost') {
+      const s = { type: 'magic', air: true, frost: true, splash: n, slow: d.slow, slowT: d.slowT };
+      G.projs.push({ kind: 'bolt', x: h.x, y: h.y - 30, tgt: e, tx: e.x, ty: e.y, speed: 460, src: h, dmg, s });
+      TD.sfx('bolt');
+    } else if (d.attack === 'fire') { // a cone of flame toward the nearest enemy
+      const s = { burn: d.burn * heroMul(), burnT: d.burnT };
+      targets.filter(o => Math.cos(Math.atan2(o.y - h.y, o.x - h.x) - h.angle) > 0.8).slice(0, n).forEach(o => { hurt(o, dmg, 'magic', h); applyStatus(o, s, h); });
+      fx({ kind: 'breath', x: h.x, y: h.y - 16, a: h.angle, r: d.range, life: 0.28 });
+      TD.sfx('breath');
+    }
+  }
+
   function updHero(dt) {
-    const h = G.hero, cs = G.castle.stats, K = TD.keys;
+    const h = G.hero, K = TD.keys;
     if (h.rallyT > 0) h.rallyT -= dt;
     if (h.rallyCd > 0) h.rallyCd -= dt;
+    if (h.rageT > 0) h.rageT -= dt;
     if (h.swing > 0) h.swing -= dt;
     if (h.down > 0) {
       h.down -= dt;
@@ -476,7 +544,7 @@
       const dx = h.tx - h.x, dy = h.ty - h.y, l = Math.hypot(dx, dy);
       if (l < 5) h.tx = null; else { mx = dx / l; my = dy / l; }
     }
-    const sp = TD.HERO.speed * (G.perk === 'warhorse' ? 1.35 : 1);
+    const sp = h.def.speed * (G.perk === 'warhorse' ? 1.35 : 1) * (h.rageT > 0 ? 1.35 : 1);
     h.moving = !!(mx || my);
     if (h.moving) {
       h.x = Math.max(22, Math.min(W - 22, h.x + mx * sp * dt));
@@ -487,28 +555,30 @@
     h.hurtT -= dt;
     const max = heroMaxHp();
     if ((h.hurtT <= 0 || (h.forge && h.forge.mend)) && h.hp < max) h.hp = Math.min(max, h.hp + 12 * dt);
-    h.cd -= dt * (h.rallyT > 0 ? 1.6 : 1);
+    h.cd -= dt * (h.rallyT > 0 ? 1.6 : h.rageT > 0 ? 2 : 1);
     if (h.cd <= 0) {
-      const near = [];
-      for (const e of G.enemies) {
-        if (!e.alive) continue;
-        const d = Math.hypot(e.x - h.x, e.y - h.y);
-        if (d < TD.HERO.range + e.r) near.push([d, e]);
-      }
+      const near = heroTargets(h, h.def.range);
       if (near.length) {
-        near.sort((a, b) => a[0] - b[0]);
-        const dmg = heroDmg();
-        h.cd = TD.HERO.rate; h.swing = 0.18;
-        h.angle = Math.atan2(near[0][1].y - h.y, near[0][1].x - h.x);
-        if (near[0][1].x !== h.x) h.face = near[0][1].x > h.x ? 1 : -1;
-        near.slice(0, cs.sweep).forEach(n => hurt(n[1], dmg, 'phys', h, 0.5));
-        TD.sfx('slash');
+        h.cd = h.def.rate; h.swing = 0.18;
+        h.angle = Math.atan2(near[0].y - h.y, near[0].x - h.x);
+        if (near[0].x !== h.x) h.face = near[0].x > h.x ? 1 : -1;
+        heroAttack(h, near);
+      }
+    }
+    if (h.stormT > 0) { // Arrow Storm: a volley lands every half second
+      h.stormT -= dt; h.stormTick -= dt;
+      if (h.stormTick <= 0) {
+        const r = h.def.special.r;
+        h.stormTick += 0.5;
+        heroTargets(h, r).forEach(e => { hurt(e, heroDmg(), 'phys', h, 0.5); fx({ kind: 'fall', x: e.x, y: e.y, life: 0.22 }); });
+        for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, q = Math.sqrt(Math.random()) * r; fx({ kind: 'fall', x: h.x + Math.cos(a) * q, y: h.y + Math.sin(a) * q, life: 0.18 + Math.random() * 0.3 }); }
+        TD.sfx('arrow');
       }
     }
     if (h.hp <= 0) {
-      h.hp = 0; h.down = 8; h.tx = null;
+      h.hp = 0; h.down = 8; h.tx = null; h.stormT = 0; h.rageT = 0;
       for (let i = 0; i < 14; i++) spark(h.x, h.y, '#ffd95a', 120);
-      setBanner('Your hero has fallen', 'Returning to the keep in 8 seconds');
+      setBanner('The ' + h.def.name + ' has fallen', 'Returning to the keep in 8 seconds');
     }
   }
 

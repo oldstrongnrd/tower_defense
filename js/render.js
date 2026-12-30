@@ -407,7 +407,8 @@
   }
 
   // ------------------------------------------------------------------ hero
-  TD.drawHero = function (c, x, y, face, t, moving, swing, ang, festive) {
+  TD.drawHero = function (c, x, y, face, t, moving, swing, ang, festive, kind) {
+    if (kind && kind !== 'knight') return drawMounted(c, x, y, face, t, moving, swing, ang, festive, kind);
     c.save(); c.translate(x, y);
     shadow(c, 0, 12, 20, 8);
     const bob = moving ? Math.sin(t * 14) * 2 : Math.sin(t * 2.5) * 0.8;
@@ -457,13 +458,84 @@
     c.restore();
   };
 
+  // The other heroes, each on their own mount. (0, 0) is the ground under the saddle; everything faces right.
+  function drawMounted(c, x, y, face, t, moving, swing, ang, festive, kind) {
+    c.save(); c.translate(x, y); shadow(c, 0, 12, kind === 'viking' ? 24 : 20, 8);
+    const bob = moving ? Math.sin(t * 14) * 2 : Math.sin(t * 2.5) * 0.8, leg = moving ? Math.sin(t * 14) * 4 : 0, hb = bob * 0.3;
+    const legs = (x1, x2, w, col) => { rr(c, x1 + leg, 2, w, 13, 2, col); rr(c, x2 - leg, 2, w, 13, 2, col); };
+    c.save(); c.scale(face, 1);
+    if (kind === 'dragon') c.translate(0, -7 + Math.sin(t * 5) * 2); // hovers
+    let top = -27 + bob; // centre of the rider's head
+    if (kind === 'ranger') { // hooded archer on a stag
+      const fur = '#a8743f', dark = '#7a5230';
+      legs(-12, 9, 4, dark); ell(c, 0, -2 + hb, 18, 9, fur); ell(c, 1, 2 + hb, 13, 4.5, '#d3a873'); circle(c, -18, -5 + hb, 3.5, '#f4f1ea');
+      poly(c, [10, -7 + hb, 19, -17 + bob, 24, -14 + bob, 16, 1 + hb], fur); ell(c, 24, -15 + bob, 7.5, 5, fur); circle(c, 26, -16.5 + bob, 1.2, '#1b1410'); circle(c, 31, -14 + bob, 1.6, '#3a2618');
+      c.strokeStyle = '#efe3c8'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath();
+      c.moveTo(21, -19 + bob); c.lineTo(19, -32 + bob); c.moveTo(20, -26 + bob); c.lineTo(14, -30 + bob); c.moveTo(24, -19 + bob); c.lineTo(28, -30 + bob); c.moveTo(26, -25 + bob); c.lineTo(32, -28 + bob); c.stroke();
+      rr(c, -10, -9 + hb, 17, 7, 3, '#5b4327');
+      poly(c, [-5, -22 + bob, -17, -3 + bob - leg * 0.3, -2, -8 + bob], '#2c6b3f'); // cloak
+      c.save(); c.translate(-7, -16 + bob); c.rotate(-0.4); rr(c, -3, -8, 5, 14, 2, '#6b4a2e'); [-2, 0, 2].forEach(o => rr(c, o - 0.5, -13, 1.5, 6, 0, '#e9edf3')); c.restore(); // quiver
+      rr(c, -5, -22 + bob, 10, 14, 3, '#3f8f52'); rr(c, -5, -13 + bob, 10, 2.5, 1, '#5b4327');
+      circle(c, 0, top, 6.5, '#2c6b3f'); poly(c, [-6, top - 2, -9, top - 9, 3, top - 6], '#2c6b3f'); ell(c, 2, top + 1, 4, 4.5, '#f1c9a5'); circle(c, 4, top, 0.9, '#1b1410');
+    } else if (kind === 'frost') { // ice wizard on a snow wolf
+      const fur = '#dbe7f2', dark = '#a9bfd3';
+      poly(c, [-14, -6 + hb, -29, -13 + leg * 0.5, -24, -1, -14, 2], dark); legs(-12, 8, 5, dark);
+      ell(c, -1, -2 + hb, 18, 9.5, fur); circle(c, 12, -6 + hb, 8, '#f4f9fd');
+      poly(c, [15, -17 + bob, 16, -26 + bob, 21, -18 + bob], dark); poly(c, [20, -17 + bob, 23, -25 + bob, 26, -16 + bob], fur);
+      circle(c, 20, -12 + bob, 7.5, fur); poly(c, [22, -15 + bob, 33, -9 + bob, 23, -5 + bob], '#f4f9fd'); circle(c, 32, -9.5 + bob, 1.8, '#26334a'); circle(c, 23, -13 + bob, 1.4, '#2f8fe0');
+      rr(c, -11, -10 + hb, 17, 6, 3, '#35508f');
+      poly(c, [-5, -22 + bob, 5, -22 + bob, 9, -4 + bob, -10, -4 + bob], '#4a78c9'); rr(c, -10, -6 + bob, 19, 3, 1, '#cfeaff');
+      circle(c, 0, top, 6, '#f1c9a5'); circle(c, 3, top - 0.5, 0.9, '#1b1410'); poly(c, [-3, top + 2, 6, top + 1, 4, top + 13], '#f4f9fd'); // beard
+      if (!festive) { poly(c, [-8, top - 4, 8, top - 4, -4, top - 22], '#35508f'); rr(c, -9, top - 5, 18, 3, 1.5, '#cfeaff'); }
+    } else if (kind === 'viking') { // horned helmet, big beard, riding a bear
+      const fur = '#6e4a2f', dark = '#523520';
+      legs(-15, 9, 7, dark); circle(c, -20, -6 + hb, 4, dark); ell(c, -1, -4 + hb, 21, 12, fur);
+      circle(c, 16, -20 + bob, 3.6, dark); circle(c, 26, -19 + bob, 3.6, dark); circle(c, 21, -12 + bob, 9.5, fur); ell(c, 28, -9 + bob, 5.5, 4.2, '#b08a62'); circle(c, 32, -11 + bob, 2, '#1b1410'); circle(c, 23, -14 + bob, 1.3, '#1b1410');
+      rr(c, -12, -14 + hb, 19, 7, 3, '#a13d2d'); top -= 3;
+      rr(c, -8, -26 + bob, 16, 16, 4, '#8a5a34'); poly(c, [-9, -26 + bob, 9, -26 + bob, 6, -20 + bob, -6, -20 + bob], '#cfc3ae'); rr(c, -8, -14 + bob, 16, 3, 1, '#2b2118'); // fur collar, belt
+      circle(c, 0, top, 6.5, '#f1c9a5'); circle(c, 3, top - 1, 1, '#1b1410'); poly(c, [-6, top + 1, 7, top + 1, 5, top + 10, 1, top + 14, -4, top + 9], '#d9772b');
+      if (!festive) {
+        poly(c, [-6, top - 7, -13, top - 9, -14, top - 18, -9, top - 12, -4, top - 10], '#efe6d0'); poly(c, [6, top - 7, 13, top - 9, 14, top - 18, 9, top - 12, 4, top - 10], '#efe6d0');
+        c.beginPath(); c.arc(0, top - 2, 7.5, Math.PI, 0); c.fillStyle = '#9aa3ad'; c.fill(); rr(c, -8, top - 4, 16, 3, 1, '#6d7680');
+      }
+    } else { // dragon rider
+      const flap = Math.sin(t * (moving ? 12 : 6)) * 9, red = '#c9402e', dark = '#8e2a20';
+      poly(c, [-4, -8, -30, -26 - flap, -24, -10 - flap * 0.4, -14, -2], dark); // far wing
+      c.strokeStyle = red; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-14, -1); c.quadraticCurveTo(-27, 4, -31, -5); c.stroke(); poly(c, [-35, -4, -31, -14, -26, -5], '#f2a03c');
+      rr(c, -8 + leg * 0.4, 4, 5, 8, 2, dark); rr(c, 6 - leg * 0.4, 4, 5, 8, 2, dark);
+      ell(c, 0, -1, 18, 9.5, red); ell(c, 2, 3, 13, 5, '#f0c070');
+      poly(c, [9, -8, 19, -21 + bob, 26, -17 + bob, 16, 3], red); ell(c, 27, -19 + bob, 9, 6, red); ell(c, 33, -17 + bob, 5, 4, dark);
+      poly(c, [21, -23 + bob, 13, -32 + bob, 26, -25 + bob], '#f0e2c0'); circle(c, 28, -21 + bob, 1.8, '#ffe28a'); circle(c, 28.4, -21 + bob, 0.9, '#1b1410'); circle(c, 36, -18.5 + bob, 0.9, '#1b1410');
+      rr(c, -8, -11, 14, 6, 3, '#3d2817');
+      rr(c, -5, -23 + bob, 10, 14, 3, '#5a4a7a'); rr(c, -5, -14 + bob, 10, 2.5, 1, '#f2c14e'); top = -28 + bob;
+      circle(c, 0, top, 6, '#f1c9a5'); circle(c, 3, top, 0.9, '#1b1410');
+      if (!festive) { c.beginPath(); c.arc(0, top - 1, 7, Math.PI, 0); c.fillStyle = '#3a3150'; c.fill(); poly(c, [-7, top - 2, -13, top - 10, -2, top - 7], '#f2a03c'); }
+      poly(c, [2, -7, -9, -34 - flap, -26, -22 - flap, -20, -12 - flap * 0.4, -10, -3], '#e0573f'); // near wing
+      c.strokeStyle = dark; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -7); c.lineTo(-9, -33 - flap); c.moveTo(-2, -6); c.lineTo(-20, -12 - flap * 0.4); c.stroke();
+    }
+    if (festive) { poly(c, [-6.5, top - 3, 0, top - 15, 6.5, top - 3], '#c93a3a'); rr(c, -7.5, top - 5, 15, 4, 2, '#f4f1ea'); circle(c, 0, top - 15, 2.8, '#f4f1ea'); }
+    // weapon in hand
+    if (kind === 'ranger') {
+      const pull = swing > 0 ? 0 : 5; c.save(); c.translate(9, -16 + bob); c.lineCap = 'round';
+      c.strokeStyle = '#7a4e28'; c.lineWidth = 2.6; c.beginPath(); c.arc(-4, 0, 11, -1.2, 1.2); c.stroke();
+      c.strokeStyle = '#f4f1ea'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -10); c.lineTo(-pull, 0); c.lineTo(0, 10); c.stroke(); if (pull) rr(c, -pull, -0.7, 16, 1.6, 0, '#e9edf3'); c.restore();
+    } else if (kind === 'frost') {
+      c.save(); c.translate(10, -14 + bob); c.rotate(0.15); rr(c, -1.5, -20, 3, 30, 1, '#6b4a2e'); c.globalAlpha = swing > 0 ? 0.7 : 0.35; circle(c, 0, -23, 9, '#9ad8ff'); c.globalAlpha = 1; poly(c, [0, -31, 5, -23, 0, -16, -5, -23], '#cfeaff'); c.restore();
+    } else if (kind === 'viking' && swing <= 0) {
+      c.save(); c.translate(11, -16 + bob); c.rotate(0.25); rr(c, -1.5, -24, 3.5, 32, 1, '#6b4a2e'); poly(c, [1, -25, 13, -30, 15, -19, 12, -9, 1, -15], '#c7ced6'); poly(c, [-1, -25, -8, -27, -8, -14, -1, -15], '#aeb7c1'); c.restore();
+    }
+    c.restore();
+    if (kind === 'viking' && swing > 0) { c.strokeStyle = 'rgba(255,' + (swing > 0.09 ? 235 : 200) + ',190,' + Math.min(1, swing * 6) + ')'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.arc(0, -8, 50, ang - 1.4, ang + 1.4); c.stroke(); }
+    c.restore();
+  }
+
   function drawHero(c) {
     const h = G.hero;
     if (h.down > 0) {
       c.globalAlpha = 0.5; c.font = '700 14px system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff';
       c.fillText('Hero returns in ' + Math.ceil(h.down), h.homeX, h.homeY - 4); c.globalAlpha = 1; return;
     }
-    TD.drawHero(c, h.x, h.y, h.face, G.time, h.moving, h.swing, h.angle, G.map.theme === 'xmas');
+    TD.drawHero(c, h.x, h.y, h.face, G.time, h.moving, h.swing, h.angle, G.map.theme === 'xmas', h.kind);
     if (h.forge) forgeMark(c, h.x, h.y - 62);
     const max = TD.heroMaxHp();
     if (h.hp < max) { rr(c, h.x - 19, h.y - 50, 38, 6, 3, 'rgba(0,0,0,0.6)'); rr(c, h.x - 18, h.y - 49, 36 * Math.max(0, h.hp / max), 4, 2, '#6ed36e'); }
@@ -471,6 +543,8 @@
 
   function drawAura(c) {
     const h = G.hero; if (h.down > 0) return;
+    if (h.rageT > 0) { c.globalAlpha = 0.28 + Math.sin(G.time * 16) * 0.1; circle(c, h.x, h.y - 6, 40, '#ff4a2c'); c.globalAlpha = 1; }
+    if (h.stormT > 0) { const r = h.def.special.r; c.strokeStyle = 'rgba(159,226,122,0.8)'; c.lineWidth = 3; c.fillStyle = 'rgba(159,226,122,0.10)'; c.beginPath(); c.arc(h.x, h.y, r, 0, TAU); c.fill(); c.stroke(); }
     const r = G.castle.stats.aura, rally = h.rallyT > 0;
     c.save(); c.translate(h.x, h.y + 6); c.scale(1, 0.92);
     c.fillStyle = rally ? 'rgba(255,217,90,0.14)' : 'rgba(255,255,255,0.05)'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
@@ -510,6 +584,15 @@
       c.globalAlpha = 1 - k; c.strokeStyle = f.color; c.lineWidth = 3; c.beginPath(); c.moveTo(f.x, f.y);
       const n = 4; for (let i = 1; i < n; i++) c.lineTo(f.x + ((f.x2 - f.x) * i) / n + Math.sin(i * 7 + f.x) * 8, f.y + ((f.y2 - f.y) * i) / n + Math.cos(i * 5 + f.y) * 8);
       c.lineTo(f.x2, f.y2); c.stroke(); c.globalAlpha = 1;
+    } else if (f.kind === 'fall') { // an arrow dropping out of the sky
+      const y = f.y - (1 - k) * 130; rr(c, f.x - 1, y - 20, 2, 18, 1, '#6b4a2e'); poly(c, [f.x - 4, y - 4, f.x + 4, y - 4, f.x, y + 4], '#e9edf3');
+    } else if (f.kind === 'breath') { // a cone of flame
+      c.save(); c.translate(f.x, f.y); c.rotate(f.a);
+      for (let i = 0; i < 12; i++) {
+        const q = ((i / 12 + k) % 1), w = q * f.r * 0.42;
+        c.globalAlpha = (1 - k) * (1 - q * 0.6); circle(c, 14 + q * (f.r - 14), Math.sin(i * 2.4) * w, 4 + q * 11, ['#ffe28a', '#ff9a3c', '#e8502c'][i % 3]);
+      }
+      c.restore(); c.globalAlpha = 1;
     } else if (f.kind === 'slash') { c.globalAlpha = 1 - k; c.strokeStyle = '#ff5a7a'; c.lineWidth = 4; c.beginPath(); c.moveTo(f.x - Math.cos(f.a) * 22, f.y - Math.sin(f.a) * 22); c.lineTo(f.x + Math.cos(f.a) * 22, f.y + Math.sin(f.a) * 22); c.stroke(); c.globalAlpha = 1; }
   }
 
