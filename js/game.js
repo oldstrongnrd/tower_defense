@@ -27,7 +27,7 @@
     const spot = u => ({ x: u.x, y: u.y });
     TD.runs[G.map.id] = {
       at: Date.now(), diff: G.diffKey, perk: G.perk, night: G.night, gold: G.gold, lives: G.lives, maxLives: G.maxLives,
-      kills: G.kills, raidsWon: G.raidsWon, prevBest: G.prevBest,
+      kills: G.kills, raidsWon: G.raidsWon, prevBest: G.prevBest, bonus: G.bonus,
       castle: { tiers: G.castle.tiers, dealt: G.castle.dealt, kills: G.castle.kills, spent: G.castle.spent },
       hero: { x: G.hero.x, y: G.hero.y, dealt: G.hero.dealt, kills: G.hero.kills },
       towers: G.towers.map(t => ({ type: t.type, x: t.x, y: t.y, tiers: t.tiers, mode: t.mode, dealt: t.dealt, kills: t.kills, spent: t.spent, turrets: t.turrets && t.turrets.map(spot) })),
@@ -42,7 +42,7 @@
     try {
       if (TD.DIFFS[r.diff]) TD.save.diff = r.diff; // waves and records follow the difficulty it was started on
       TD.startMap(idx, r.perk);
-      Object.assign(G, { night: r.night, gold: r.gold, lives: r.lives, maxLives: r.maxLives, kills: r.kills, raidsWon: r.raidsWon, prevBest: r.prevBest || 0 });
+      Object.assign(G, { night: r.night, gold: r.gold, lives: r.lives, maxLives: r.maxLives, kills: r.kills, raidsWon: r.raidsWon, prevBest: r.prevBest || 0, bonus: !!r.bonus });
       Object.assign(G.castle, r.castle, { tiers: r.castle.tiers.slice() });
       calcStats(G.castle);
       r.towers.forEach(o => {
@@ -166,7 +166,7 @@
       phase: 'day', night: 0, gold: map.gold + (perk === 'treasury' ? 120 : 0),
       towers: [], enemies: [], projs: [], fx: [], floaters: [], zones: [], queue: [],
       time: 0, nightT: 0, dark: 0, selected: null, placing: null, paused: false,
-      kills: 0, raidsWon: 0, shake: 0, banner: null, uiDirty: true, autoT: 0, stars: 0, incomeLast: 0,
+      kills: 0, raidsWon: 0, bonus: false, shake: 0, banner: null, uiDirty: true, autoT: 0, stars: 0, incomeLast: 0,
     });
     G.speed = G.speed || 1;
     G.roads = G.paths.filter(p => !p.air);
@@ -174,7 +174,7 @@
     calcStats(G.castle);
     G.diff = TD.diff(); G.diffKey = TD.DIFFS[TD.save.diff] ? TD.save.diff : 'normal';
     G.holdAuto = true; // auto-start waits until the player has started one night themselves
-    G.prevBest = map.endless ? (TD.save.best || {})[TD.bestKey(map)] || 0 : 0;
+    G.prevBest = (TD.save.best || {})[TD.bestKey(map)] || 0;
     G.maxLives = Math.round(map.lives * G.diff.lives) + (perk === 'walls' ? 8 : 0);
     G.lives = G.maxLives;
     const hx = Math.max(60, map.castle.x - 95), hy = map.castle.y + 10;
@@ -207,8 +207,14 @@
     const h = G.hero;
     if (h.down > 0) { h.down = 0; h.x = h.homeX; h.y = h.homeY; }
     h.hp = heroMaxHp();
-    if (G.night >= G.map.nights) return win();
+    if (G.night >= G.map.nights && !G.bonus) return win();
     recordBest();
+    dawn();
+    TD.sfx('dawn');
+  }
+
+  // Pays the night's income, prepares the next wave and saves the game.
+  function dawn() {
     G.phase = 'day';
     let income = Math.round((G.map.income + 10 * G.night) * G.diff.income), interest = 0;
     G.towers.forEach(t => {
@@ -224,28 +230,37 @@
     if (G.next.fresh.length) { G.gold += 100; setBanner('A new road has opened', 'Enemies will also come from the ' + TD.sideOf(G.paths[G.next.fresh[0]]) + ' tonight  ·  +' + (income + 100) + ' gold with war chest', true); }
     else setBanner('Dawn', 'Night ' + G.night + ' survived  ·  +' + income + ' gold  ·  ' + TD.threatText(G.next), false);
     TD.saveRun();
-    TD.sfx('dawn');
   }
 
-  // High score in an endless realm: nights survived. Written every dawn, so leaving early still counts.
+  // High score in an endless realm or in bonus play: nights survived. Written every dawn, so leaving early still counts.
   // Only this browser is written here; cloud.js sends it when the game ends or the player leaves.
   function recordBest() {
-    if (!G.map.endless) return;
+    if (!G.map.endless && !G.bonus) return;
     const best = (TD.save.best = TD.save.best || {}), key = TD.bestKey(G.map);
     if (G.night > (best[key] || 0)) { best[key] = G.night; TD.persistLocal(); }
   }
 
   function win() {
-    G.phase = 'won'; clearRun();
     G.stars = G.lives >= G.maxLives ? 3 : G.lives >= G.maxLives / 2 ? 2 : 1;
     G.firstClear = !TD.save.stars[G.map.id];
     TD.save.stars[G.map.id] = Math.max(TD.save.stars[G.map.id] || 0, G.stars);
+    // Set up and save the next day right away, so bonus play can start now or later from the menu.
+    G.bonus = true; G.lives = G.maxLives; // the keep is repaired, so everyone starts bonus play on equal terms
+    recordBest(); dawn();
+    G.phase = 'won';
     TD.persist(); TD.sfx('win');
     if (TD.onEnd) TD.onEnd();
   }
+
+  // Carry on past a realm's last night until the keep falls.
+  TD.startBonus = function () {
+    if (G.phase !== 'won') return;
+    G.phase = 'day'; G.holdAuto = true; G.uiDirty = true;
+    setBanner('Bonus play', 'Day ' + (G.night + 1) + '  ·  the nights never end now. How long can you hold?');
+  };
   function lose() {
-    G.phase = 'lost'; G.lives = 0; clearRun(); TD.sfx(G.map.endless ? 'finale' : 'lose');
-    if (G.map.endless) { G.newBest = G.night > G.prevBest; recordBest(); TD.persist(); }
+    G.phase = 'lost'; G.lives = 0; clearRun(); TD.sfx(G.map.endless || G.bonus ? 'finale' : 'lose');
+    if (G.map.endless || G.bonus) { G.newBest = G.night > G.prevBest; recordBest(); TD.persist(); }
     if (TD.onEnd) TD.onEnd();
   }
 
@@ -386,7 +401,7 @@
     e.alive = false;
     const gold = Math.max(1, Math.round(e.def.gold * (G.perk === 'bounty' ? 1.2 : 1)));
     G.gold += gold; G.kills++;
-    if (G.map.endless && e.type === G.map.boss) G.raidsWon++;
+    if (G.next.raid && e.type === G.map.boss) G.raidsWon++;
     if (src) src.kills++;
     if (e.def.gold >= 10) { floater(e.x, e.y - e.r - 6, '+' + gold, '#ffd95a'); }
     const col = TD.enemyColor ? TD.enemyColor(e.type) : '#fff';
@@ -764,8 +779,8 @@
     updHero(dt);
     if (G.phase === 'night') {
       G.nightT += dt;
-      // Endless realms: after FURY_AT seconds the horde stops being slowed, stunned or knocked back and speeds up, so no night lasts forever.
-      if (G.map.endless && G.nightT > TD.ENDLESS.furyAt) { if (!G.fury) { setBanner('The horde is enraged', 'They shrug off slows and knock-back, and move faster', true); TD.sfx('boss'); } G.fury = 1 + (G.nightT - TD.ENDLESS.furyAt) / 45; } else G.fury = 0;
+      // Endless realms and bonus play: after FURY_AT seconds the horde stops being slowed, stunned or knocked back and speeds up, so no night lasts forever.
+      if ((G.map.endless || G.bonus) && G.nightT > TD.ENDLESS.furyAt) { if (!G.fury) { setBanner('The horde is enraged', 'They shrug off slows and knock-back, and move faster', true); TD.sfx('boss'); } G.fury = 1 + (G.nightT - TD.ENDLESS.furyAt) / 45; } else G.fury = 0;
       while (G.queue.length && G.queue[0].t <= G.nightT) { const q = G.queue.shift(); spawn(q.type, q.path, 0, null, q.hpMul); }
     }
     for (let i = 0; i < G.enemies.length; i++) { const e = G.enemies[i]; if (e.alive) updEnemy(e, dt); if (G.phase === 'lost') return; }
